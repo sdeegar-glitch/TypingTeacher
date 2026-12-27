@@ -103,6 +103,12 @@ export default function HindiCourseSelectPage() {
           className="mb-5"
         />
 
+        <p className="text-sm text-brand-text-muted leading-relaxed mb-5 max-w-3xl">
+          {isKrutiDev
+            ? 'Kruti Dev is a legacy, non-Unicode Hindi font that follows the Remington Gail typewriter layout, still asked for in many state government typing tests, including several in Uttar Pradesh and Rajasthan. The short-i matra is typed before its consonant, and many conjuncts have their own keys, so muscle memory differs a lot from Unicode typing. Pick this course if your exam notification names Kruti Dev or Remington Gail.'
+            : 'INSCRIPT is the Government of India standard keyboard for Indian languages and produces Unicode text in fonts such as Mangal, which displays correctly on any modern computer or phone. Vowels and matras sit under the left hand and consonants under the right, and each matra is typed after its consonant. Pick this course if your exam notification names Unicode, Mangal or INSCRIPT, as CPCT does.'}
+        </p>
+
         {/* Stat cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           {[

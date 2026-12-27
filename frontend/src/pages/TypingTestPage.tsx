@@ -653,16 +653,17 @@ export default function TypingTestPage() {
     >
       {/* Every test now carries a real, AI-written per-passage excerpt (Phase 2a of
           the AdSense roadmap, backend half) — used below for both the meta
-          description and the on-page "About this passage" content. Still noindexed
-          for now: no individual test slug is in sitemap.xml yet, so indexing every
-          AI-generated test page today would still be a duplicate-content risk;
-          that's a separate follow-up (curate + add specific slugs to the sitemap). */}
+          description and the on-page "About this passage" content. Individual
+          tests (/tests/:id) stay noindexed: no test slug is in sitemap.xml yet, so
+          indexing every AI-generated page would be a duplicate-content risk. The
+          /typing-test screens are indexed and share one canonical. */}
       <Seo
         title={`${testContent.title} — Typing Test | FastTypingLab`}
         description={testContent.excerpt
           ? testContent.excerpt.slice(0, 155)
           : `Take a free online typing test: ${testContent.title}. Get live WPM, accuracy and error tracking.`}
-        noindex
+        canonical={id ? undefined : '/typing-test'}
+        noindex={!!id}
       />
       {/* Screen-reader only live region — announces test start/finish without affecting sighted UI */}
       <div role="status" aria-live="polite" className="sr-only">{srAnnouncement}</div>

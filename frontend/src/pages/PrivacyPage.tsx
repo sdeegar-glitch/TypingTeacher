@@ -55,6 +55,8 @@ export default function PrivacyPage() {
 
         <Section title="4. Analytics & Advertising">
           <p>We may use analytics tools to measure how the site is used. We may also display advertising, including through <strong className="text-brand-text">Google AdSense</strong>. Third-party vendors, including Google, may use cookies to serve ads based on your prior visits to this or other websites. You can opt out of personalised advertising via <a href="https://www.google.com/settings/ads" className="text-brand-primary hover:underline" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>.</p>
+          <p>When ads are served, Google and other third parties may place and read cookies in your browser, and use web beacons or your IP address to collect information. See <a href="https://policies.google.com/technologies/partner-sites" className="text-brand-primary hover:underline" target="_blank" rel="noopener noreferrer">how Google uses data when you use our partners' sites or apps</a>.</p>
+          <p>For measurement we use Google Analytics and Microsoft Clarity. Clarity records how pages are used (clicks, scrolling and session replays) to help us fix usability problems.</p>
         </Section>
 
         <Section title="5. Service Providers We Share Data With">

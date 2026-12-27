@@ -49,6 +49,13 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+      # Bake each page's rendered content into its HTML for crawlers.
+      - name: Snapshot pages
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run snapshot
+
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:

@@ -81,6 +81,7 @@ export default function FontConverterPage() {
         title="Kruti Dev to Unicode Converter — Both Ways, Free | FastTypingLab"
         description="Free Kruti Dev to Unicode and Unicode to Kruti Dev converter for Hindi. Paste text, convert instantly, copy or download. Runs in your browser — no signup, nothing uploaded."
         jsonLd={faqLd}
+        canonical="/kruti-dev-to-unicode"
       />
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center gap-2 text-xs text-brand-muted mb-6">

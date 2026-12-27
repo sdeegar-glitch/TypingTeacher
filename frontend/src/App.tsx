@@ -377,6 +377,7 @@ const CertificatePage = lazy(() => import('./pages/CertificatePage'));
 const WordCounterPage = lazy(() => import('./pages/WordCounterPage'));
 const TypingTestForPage = lazy(() => import('./pages/TypingTestForPage'));
 const MultiplayerPage = lazy(() => import('./pages/MultiplayerPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const CaseConverterPage = lazy(() => import('./pages/CaseConverterPage'));
 const CodingTypingPage = lazy(() => import('./pages/CodingTypingPage'));
 const GamesPage = lazy(() => import('./pages/GamesPage'));
@@ -560,6 +561,7 @@ const AppContent = () => {
           <Route path="/wpm-calculator" element={<WpmCalculatorPage />} />
           <Route path="/typing-statistics" element={<TypingStatisticsPage />} />
           <Route path="/og-maker" element={<OgMakerPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
       </main>

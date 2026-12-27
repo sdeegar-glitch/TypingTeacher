@@ -203,7 +203,7 @@ const ROUTES = [
   { path: '/games/space-shooter', title: 'Space Shooter — Typing Game | FastTypingLab', description: 'Blast the alien fleet by typing enemy words to fire your laser. Waves, combos, crits and XP — a modern free typing game.' },
   { path: '/games/castle-defense', title: 'Castle Defense — Typing Game | FastTypingLab', description: 'Defend your castle by typing words on approaching enemies to fire arrows. Combos, crits and XP — a free typing game.' },
   { path: '/games/cyber-hacker', title: 'Cyber Hacker — Typing Game | FastTypingLab', description: 'Breach the firewall by typing code fast in this matrix-style hacking typing game with combos, crits and XP.' },
-  { path: '/race', title: 'Multiplayer Typing Race | FastTypingLab', description: 'Race friends in a real-time multiplayer typing race. Test your speed against others, live.' },
+  { path: '/race', title: 'Multiplayer Typing Race (Coming Soon) | FastTypingLab', description: 'Real-time multiplayer typing races are not available yet. Practise with timed typing tests and typing games in the meantime.' },
 
   { path: '/exam/ssc-chsl', title: 'SSC CHSL Typing Test Practice | FastTypingLab', description: 'Free SSC CHSL typing test practice in exact exam conditions — 10 minutes, English, with real WPM and accuracy scoring.' },
   { path: '/exam/ssc-cgl', title: 'SSC CGL Typing Test Practice | FastTypingLab', description: 'Free SSC CGL skill-test typing practice with real exam duration, WPM and accuracy calculation.' },
@@ -311,6 +311,11 @@ function injectBody(html, r) {
   return html.replace('<div id="root"></div>', body);
 }
 
+// Screens that are mostly an interactive canvas/runner have too little text to
+// be worth indexing (Google "thin content" / publisher-content policies). They
+// stay usable and linked, but are kept out of search and the sitemap.
+const NOINDEX = /^\/(games\/|exam\/|race$|leaderboard$|hindi-typing-jungle$)/;
+
 let written = 0;
 for (const r of ROUTES) {
   // GitHub Pages serves dist/<path>/index.html and 301-redirects /path -> /path/,
@@ -319,12 +324,15 @@ for (const r of ROUTES) {
   // r.canonical lets a duplicate page point its canonical tag at the
   // preferred URL instead of itself (e.g. /font-converter -> /kruti-dev-to-unicode),
   // telling Google which one to index without 404ing or losing any backlinks.
-  const canonicalUrl = r.canonical ? `${SITE}${r.canonical}/` : url;
+  // The duration screens are one screen under several URLs.
+  const canonicalUrl = r.canonical ? `${SITE}${r.canonical}/`
+    : /^\/typing-test\/\d+$/.test(r.path) ? `${SITE}/typing-test/` : url;
   const type = r.type || 'website';
   let html = TEMPLATE;
   html = setTitle(html, r.title);
   html = setNamedMeta(html, 'description', r.description);
   html = setCanonical(html, canonicalUrl);
+  if (NOINDEX.test(r.path)) html = setNamedMeta(html, 'robots', 'noindex,follow');
   html = setPropMeta(html, 'og:title', r.title);
   html = setPropMeta(html, 'og:description', r.description);
   html = setPropMeta(html, 'og:url', url);

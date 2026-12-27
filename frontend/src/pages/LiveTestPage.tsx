@@ -64,8 +64,9 @@ export default function LiveTestPage() {
           subtitle="One passage. Everyone types it in the same hour. Compare your speed against the whole community on the leaderboard."
         />
 
-        {/* Status card */}
+        {/* Status card. data-live: time-based, so the build snapshot leaves it out. */}
         <div
+          data-live
           className="rounded-2xl border p-5 mb-6"
           style={
             schedule.isLive
@@ -137,7 +138,7 @@ export default function LiveTestPage() {
         </div>
 
         {/* This week's passage */}
-        <div className="bg-brand-surface border border-brand-border rounded-2xl p-4 mb-6">
+        <div data-live className="bg-brand-surface border border-brand-border rounded-2xl p-4 mb-6">
           <p className="text-[10px] font-bold uppercase tracking-widest text-brand-muted mb-2">
             This week's passage · {schedule.weekKey}
           </p>
