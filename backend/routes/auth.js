@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { supabase } from '../supabaseClient.js';
 import { logActivity } from '../activityLog.js';
 import { verifyTotp, createPendingLogin, peekPendingLogin, consumePendingLogin } from '../twofa.js';
+import { signProof } from '../services/twofaProof.js';
 import { attachReferral } from '../services/referrals.js';
 import { verifyTurnstile } from '../services/turnstile.js';
 
@@ -221,7 +222,8 @@ router.post('/login/2fa', twoFaLimiter, async (req, res) => {
 
   consumePendingLogin(pendingToken);
   logActivity({ action: 'login_success', entity: 'auth', actor_email: entry.email, ip: req.ip, status: 'success', meta: { via: '2fa' } });
-  res.json({ accessToken: entry.accessToken, refreshToken: entry.refreshToken, user: entry.user });
+  const twoFaProof = signProof(entry.accessToken, entry.user.id, profile.totp_secret);
+  res.json({ accessToken: entry.accessToken, refreshToken: entry.refreshToken, user: entry.user, twoFaProof });
 });
 
 // POST /auth/refresh - exchange a refresh token for a new access token, so the

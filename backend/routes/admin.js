@@ -7,6 +7,7 @@ import { supabase } from '../supabaseClient.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { logActivity } from '../activityLog.js';
 import { generateSecret, verifyTotp, generateQrCode, startSetup, getSetupSecret, clearSetup } from '../twofa.js';
+import { signProof } from '../services/twofaProof.js';
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -34,7 +35,9 @@ router.post('/2fa/verify', async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   clearSetup(req.adminUser.id);
   logActivity({ action: 'twofa_enabled', entity: 'user', actor_email: req.adminUser.email, ip: req.ip });
-  res.json({ enabled: true });
+  // The session doing the enrolling has just shown a code, so it stays signed in.
+  const token = req.headers.authorization.slice(7);
+  res.json({ enabled: true, twoFaProof: signProof(token, req.adminUser.id, secret) });
 });
 
 router.post('/2fa/disable', async (req, res) => {

@@ -1,6 +1,6 @@
 import type { DashboardStats, AnalyticsPoint, PlatformUser, TypingTest, Category, ActivityLog, AppSettings, SeoTest, AdminAnalytics } from './types';
 
-import { adminFetch } from './session';
+import { adminFetch, storeProof } from './session';
 
 const API = import.meta.env.VITE_API_URL || 'https://api.fasttypinglab.com';
 
@@ -142,14 +142,16 @@ export async function start2faSetup(): Promise<{ secret: string; qrCode: string 
 }
 
 export async function verify2faSetup(code: string): Promise<{ enabled: boolean }> {
-  return authedJson('/api/admin/2fa/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+  const data = await authedJson('/api/admin/2fa/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) }) as { enabled: boolean; twoFaProof?: string };
+  storeProof(data.twoFaProof);
+  return data;
 }
 
 export async function disable2fa(code: string): Promise<{ enabled: boolean }> {
   return authedJson('/api/admin/2fa/disable', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
 }
 
-export async function submit2faLogin(pendingToken: string, code: string): Promise<{ accessToken: string; refreshToken?: string }> {
+export async function submit2faLogin(pendingToken: string, code: string): Promise<{ accessToken: string; refreshToken?: string; twoFaProof?: string }> {
   const res = await fetch(`${API}/auth/login/2fa`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

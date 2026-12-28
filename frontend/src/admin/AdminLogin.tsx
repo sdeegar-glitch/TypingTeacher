@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Lock, Mail, Eye, EyeOff, Loader2, Shield, KeyRound } from 'lucide-react';
 import { submit2faLogin } from './api';
-import { storeSession } from './session';
+import { storeSession, storeProof } from './session';
 import TurnstileWidget from '../components/TurnstileWidget';
 
 const API = import.meta.env.VITE_API_URL || 'https://api.fasttypinglab.com';
@@ -24,13 +24,16 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
   const [attempt, setAttempt] = useState(0);
   const turnstileRequired = !!import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
-  const finishLogin = async (accessToken: string, refreshToken?: string) => {
-    const meRes = await fetch(`${API}/api/admin/me`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const finishLogin = async (accessToken: string, refreshToken?: string, twoFaProof?: string) => {
+    const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}` };
+    if (twoFaProof) headers['X-Admin-2FA'] = twoFaProof;
+    const meRes = await fetch(`${API}/api/admin/me`, { headers });
     if (!meRes.ok) {
       setError(meRes.status === 403 ? 'This account does not have admin access.' : 'Could not verify admin access.');
       return;
     }
     storeSession(accessToken, refreshToken);
+    storeProof(twoFaProof);
     onLogin();
   };
 
@@ -69,8 +72,8 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
     setError('');
     setLoading(true);
     try {
-      const { accessToken, refreshToken } = await submit2faLogin(pendingToken, code);
-      await finishLogin(accessToken, refreshToken);
+      const { accessToken, refreshToken, twoFaProof } = await submit2faLogin(pendingToken, code);
+      await finishLogin(accessToken, refreshToken, twoFaProof);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid code.');
     } finally {

@@ -5,11 +5,19 @@
 const API = import.meta.env.VITE_API_URL || 'https://api.fasttypinglab.com';
 const ACCESS_KEY = 'adminToken';
 const REFRESH_KEY = 'adminRefreshToken';
+const PROOF_KEY = 'adminTwoFaProof';
 const MARGIN_MS = 10 * 60 * 1000;
 
 export const SESSION_ENDED_EVENT = 'admin-session-ended';
 
 export const getAdminToken = () => localStorage.getItem(ACCESS_KEY);
+
+// Shows the API that this session passed the authenticator step.
+export const storeProof = (proof?: string) => {
+  if (proof) localStorage.setItem(PROOF_KEY, proof);
+  else localStorage.removeItem(PROOF_KEY);
+};
+export const getProof = () => localStorage.getItem(PROOF_KEY);
 
 export function storeSession(accessToken: string, refreshToken?: string) {
   localStorage.setItem(ACCESS_KEY, accessToken);
@@ -20,6 +28,7 @@ export function storeSession(accessToken: string, refreshToken?: string) {
 export function clearSession() {
   localStorage.removeItem(ACCESS_KEY);
   localStorage.removeItem(REFRESH_KEY);
+  localStorage.removeItem(PROOF_KEY);
 }
 
 function expiresSoon(token: string) {
@@ -72,6 +81,8 @@ export async function adminFetch(path: string, init: RequestInit = {}): Promise<
     const headers = new Headers(init.headers);
     const token = getAdminToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
+    const proof = getProof();
+    if (proof) headers.set('X-Admin-2FA', proof);
     return fetch(`${API}${path}`, { ...init, headers });
   };
 

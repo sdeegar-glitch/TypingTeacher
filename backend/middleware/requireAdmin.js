@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient.js';
+import { checkProof } from '../services/twofaProof.js';
 
 /**
  * Verifies the Supabase access token in the Authorization header and
@@ -16,7 +17,7 @@ export async function requireAdmin(req, res, next) {
 
   const { data: profile, error: profileErr } = await supabase
     .from('users')
-    .select('id, email, name, role, totp_enabled, is_banned')
+    .select('id, email, name, role, totp_enabled, totp_secret, is_banned')
     .eq('id', userData.user.id)
     .single();
 
@@ -24,6 +25,11 @@ export async function requireAdmin(req, res, next) {
     return res.status(403).json({ error: 'Admin access required' });
   }
 
-  req.adminUser = profile;
+  const { totp_secret, ...adminUser } = profile;
+  if (adminUser.totp_enabled && !checkProof(req.headers['x-admin-2fa'], token, adminUser.id, totp_secret)) {
+    return res.status(403).json({ error: 'Sign in again with your authenticator code.' });
+  }
+
+  req.adminUser = adminUser;
   next();
 }
