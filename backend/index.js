@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
+import { adFrame, AD_FRAME_HEADERS } from './services/adFrames.js';
 
 dotenv.config();
 
@@ -16,6 +17,15 @@ app.set('trust proxy', 1);
 app.use(helmet({
   crossOriginResourcePolicy: false,
 }));
+// Ad pages framed by the website. Registered before CORS and the rate limiter,
+// so page views with ads do not use up a visitor's API request budget.
+app.get('/ad-frame/:unit', (req, res) => {
+  const html = adFrame(req.params.unit);
+  if (!html) return res.sendStatus(404);
+  res.removeHeader('X-Frame-Options');
+  res.set(AD_FRAME_HEADERS).type('html').send(html);
+});
+
 // Nginx does not add CORS headers for routes it proxies to this app (see the
 // comment in the api.fasttypinglab.com Nginx config) -- this is the one and
 // only place CORS is decided for everything under /api, /auth, /tests, etc.

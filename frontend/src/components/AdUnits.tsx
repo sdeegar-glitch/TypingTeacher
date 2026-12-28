@@ -1,28 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { API_URL } from '../lib/api';
 
-// Ad network units. Each runs in a sandboxed iframe without allow-same-origin:
-// the ad script cannot read this site's localStorage (sign-in tokens) or
-// redirect the page, and two units cannot overwrite each other's `atOptions`.
-const HOST = 'https://bauval.org';
-const SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
+// Ad network units, served by the API (backend/services/adFrames.js). Being on
+// another origin, the ad code cannot read this site's sign-in tokens or touch the
+// page, while keeping the cookies it needs to load (allow-same-origin refers to
+// the API's origin here). Never serve these frames from the website's own origin.
+const FRAME_ORIGIN = new URL(API_URL).origin;
+const SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
 
-const page = (body: string) => `<!doctype html><body style="margin:0;overflow:hidden">${body}</body>`;
-
-const banner = (key: string, width: number, height: number) => page(
-  `<script>atOptions={key:'${key}',format:'iframe',height:${height},width:${width},params:{}};</script>` +
-  `<script data-cfasync="false" src="${HOST}/22/${key}"></script>`,
-);
-
-const NATIVE_KEY = '893bfccfd3ec7a8bea8b78e3f9553971';
-const NATIVE = page(
-  `<script async data-cfasync="false" src="${HOST}/21/${NATIVE_KEY}"></script>` +
-  `<div id="container-${NATIVE_KEY}"></div>` +
-  `<script>new ResizeObserver(function(){parent.postMessage({adHeight:document.body.scrollHeight},'*')}).observe(document.body)</script>`,
-);
-
-function Frame({ srcDoc, width, height }: { srcDoc: string; width: number | string; height: number }) {
+function Frame({ unit, width, height }: { unit: 'banner' | 'rail' | 'native'; width: number | string; height: number }) {
   return (
-    <iframe title="Advertisement" srcDoc={srcDoc} sandbox={SANDBOX} width={width} height={height}
+    <iframe title="Advertisement" src={`${API_URL}/ad-frame/${unit}`} sandbox={SANDBOX} width={width} height={height}
       scrolling="no" className="block border-0 max-w-full" />
   );
 }
@@ -30,7 +18,7 @@ function Frame({ srcDoc, width, height }: { srcDoc: string; width: number | stri
 export function TopBannerAd() {
   return (
     <div className="flex justify-center py-2">
-      <Frame srcDoc={banner('a792117208f4576ad073b6312dc3b212', 320, 50)} width={320} height={50} />
+      <Frame unit="banner" width={320} height={50} />
     </div>
   );
 }
@@ -52,7 +40,7 @@ export function SideRailAd() {
   if (!wide) return null;
   return (
     <div className="fixed right-2 top-20 z-10">
-      <Frame srcDoc={banner('fcde44d51218cd5aefb6069faa561772', 160, 600)} width={160} height={600} />
+      <Frame unit="rail" width={160} height={600} />
     </div>
   );
 }
@@ -62,7 +50,7 @@ export function NativeAd() {
   const [height, setHeight] = useState(1);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.source !== ref.current?.querySelector('iframe')?.contentWindow) return;
+      if (e.origin !== FRAME_ORIGIN || e.source !== ref.current?.querySelector('iframe')?.contentWindow) return;
       const next = Number(e.data?.adHeight);
       if (next > 0) setHeight(Math.min(next, 1200));
     };
@@ -72,7 +60,7 @@ export function NativeAd() {
 
   return (
     <div ref={ref} className="w-full max-w-5xl mx-auto px-4 py-4">
-      <Frame srcDoc={NATIVE} width="100%" height={height} />
+      <Frame unit="native" width="100%" height={height} />
     </div>
   );
 }
