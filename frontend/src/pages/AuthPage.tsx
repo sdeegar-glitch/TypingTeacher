@@ -234,7 +234,7 @@ const AuthPage = () => {
             {!isLogin && (
               <div>
                 <label className="block text-xs font-semibold text-brand-muted mb-1.5">
-                  Mobile Number <span className="font-normal text-brand-muted/70">(optional)</span>
+                  Mobile Number <span className="font-normal text-brand-muted">(optional)</span>
                 </label>
                 <input type="tel" placeholder="e.g. 98765 43210"
                   className={inputCls} value={phone} onChange={e => setPhone(e.target.value)} />

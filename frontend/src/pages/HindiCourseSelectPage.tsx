@@ -172,10 +172,11 @@ export default function HindiCourseSelectPage() {
                   return (
                     <Link key={lesson.id}
                       to={unlocked ? `${basePath}/lesson-${lesson.id}` : '#'}
+                      aria-disabled={!unlocked}
                       onClick={e => !unlocked && e.preventDefault()}
                       className={`group flex items-center gap-3 p-3 rounded-2xl border transition-all duration-200 ${
                         !unlocked
-                          ? 'opacity-50 cursor-not-allowed border-brand-border bg-brand-surface'
+                          ? 'opacity-70 cursor-not-allowed border-brand-border bg-brand-surface'
                           : completed
                             ? 'border-brand-accent/30 bg-brand-accent/5 hover:shadow-lg hover:-translate-y-0.5'
                             : isCurrent
@@ -198,7 +199,7 @@ export default function HindiCourseSelectPage() {
                             style={{ color: completed ? 'var(--brand-accent)' : isCurrent ? 'var(--brand-cta)' : 'var(--brand-muted)' }}>
                             पाठ {lesson.id}
                           </span>
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ color: DIFFICULTY_COLOR[lesson.difficulty], background: `${DIFFICULTY_COLOR[lesson.difficulty]}1a` }}>
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ color: `color-mix(in srgb, ${DIFFICULTY_COLOR[lesson.difficulty]} 60%, var(--brand-text))`, background: `${DIFFICULTY_COLOR[lesson.difficulty]}1a` }}>
                             {lesson.difficulty}
                           </span>
                         </div>

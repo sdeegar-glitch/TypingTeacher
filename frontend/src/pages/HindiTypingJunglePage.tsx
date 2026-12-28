@@ -275,7 +275,7 @@ export default function HindiTypingJunglePage() {
               <ClusterText text={activeText} typedLength={userInput.length} mistakes={mistakes} skipped={engine.skipped} currentIndex={userInput.length} />
             </div>
             {!stats.isActive && !stats.isFinished && (
-              <div className="absolute bottom-3 right-4 text-[10px] text-brand-muted/50 font-mono pointer-events-none select-none flex items-center gap-1">
+              <div className="absolute bottom-3 right-4 text-[10px] text-brand-muted font-mono pointer-events-none select-none flex items-center gap-1">
                 <span className="typing-caret h-3 w-0.5" /> टाइप करें
               </div>
             )}

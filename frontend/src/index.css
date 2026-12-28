@@ -609,9 +609,14 @@
   .typing-word-active, .typing-space-active { animation: none; }
 }
 
-/* Dark mode turns --brand-primary pale cyan, where white text is 1.43:1.
-   Unlayered, so it wins over the text-white utility. */
-.dark .bg-brand-primary.text-white { color: var(--brand-bg); }
+/* Dark mode turns --brand-primary and --brand-secondary pale, where white text
+   is unreadable; rose-500 text is also just under 4.5:1 on tinted surfaces.
+   Unlayered, so these win over the utilities. */
+.dark :is(.bg-brand-primary, .bg-brand-secondary).text-white { color: var(--brand-bg); }
+.dark :is(.bg-brand-primary, .bg-brand-secondary) .text-white\/80 { color: color-mix(in srgb, var(--brand-bg) 85%, transparent); }
+.dark .text-rose-500 { color: #fb7185; }
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) .bg-brand-primary.text-white { color: var(--brand-bg); }
+  :root:not(.light) :is(.bg-brand-primary, .bg-brand-secondary).text-white { color: var(--brand-bg); }
+  :root:not(.light) :is(.bg-brand-primary, .bg-brand-secondary) .text-white\/80 { color: color-mix(in srgb, var(--brand-bg) 85%, transparent); }
+  :root:not(.light) .text-rose-500 { color: #fb7185; }
 }

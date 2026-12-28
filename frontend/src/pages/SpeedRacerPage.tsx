@@ -183,10 +183,10 @@ export default function SpeedRacerPage() {
                 {DIFFICULTIES.map((d, i) => (
                   <button key={d.label} onClick={() => setDiffIdx(i)}
                     className={`px-4 py-2 rounded-md font-semibold border transition-all text-sm ${diffIdx === i
-                      ? `${d.bg} text-white border-transparent shadow-sm`
+                      ? `${d.bg} text-slate-950 border-transparent shadow-sm`
                       : 'bg-brand-surface border-brand-border text-brand-muted hover:text-brand-text'}`}>
                     {d.label}
-                    <div className={`text-xs font-normal mt-0.5 font-mono ${diffIdx === i ? 'text-white/80' : 'text-brand-muted'}`}>Ghost: {d.ghost} WPM</div>
+                    <div className={`text-xs font-normal mt-0.5 font-mono ${diffIdx === i ? 'text-slate-950' : 'text-brand-muted'}`}>Ghost: {d.ghost} WPM</div>
                   </button>
                 ))}
               </div>

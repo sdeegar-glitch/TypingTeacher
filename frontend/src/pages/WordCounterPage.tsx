@@ -83,7 +83,7 @@ export default function WordCounterPage() {
               className={`border rounded-lg p-4 text-center ${s.bg} shadow-sm`}>
               <s.icon className={`w-4 h-4 mx-auto mb-2 ${s.color}`} />
               <div className={`text-2xl font-bold font-mono tabular-nums ${s.color}`}>{s.value}</div>
-              <div className="text-[10px] text-brand-muted mt-1 uppercase tracking-wider font-mono">{s.label}</div>
+              <div className="text-[10px] text-brand-text-muted mt-1 uppercase tracking-wider font-mono">{s.label}</div>
             </motion.div>
           ))}
         </div>

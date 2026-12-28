@@ -141,10 +141,11 @@ export default function HindiLessonCoursePage() {
                       transition={{ delay: idx * 0.04 }}>
                       <Link
                         to={unlocked ? `/hindi-lessons/${lesson.id}` : '#'}
-                        onClick={e => !unlocked && e.preventDefault()}
+                        aria-disabled={!unlocked}
+                      onClick={e => !unlocked && e.preventDefault()}
                         className={`group flex items-center gap-4 p-4 rounded-2xl border transition-all duration-200 ${
                           !unlocked
-                            ? 'opacity-50 cursor-not-allowed border-brand-border bg-brand-surface'
+                            ? 'opacity-70 cursor-not-allowed border-brand-border bg-brand-surface'
                             : completed
                               ? 'border-brand-accent/30 bg-brand-accent/5 hover:shadow-lg hover:-translate-y-0.5'
                               : isCurrent
@@ -175,8 +176,8 @@ export default function HindiLessonCoursePage() {
                               पाठ {lesson.id}
                             </span>
                             {isCurrent && (
-                              <span className="text-[9px] font-bold text-white px-1.5 py-0.5 rounded-full animate-pulse"
-                                style={{ background: 'var(--brand-cta)' }}>यहाँ से शुरू</span>
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full animate-pulse"
+                                style={{ background: 'var(--brand-cta)', color: 'var(--brand-bg)' }}>यहाँ से शुरू</span>
                             )}
                           </div>
                           <h3 className="font-bold text-brand-text text-sm truncate">{lesson.title}</h3>

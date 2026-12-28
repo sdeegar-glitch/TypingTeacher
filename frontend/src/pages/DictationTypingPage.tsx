@@ -176,7 +176,7 @@ export default function DictationTypingPage() {
                   <button key={s.wpm} onClick={() => setSpeedWpm(s.wpm)}
                     className={`rounded-md p-3 border text-center transition-all ${speedWpm === s.wpm ? 'border-brand-primary bg-brand-primary/10' : 'border-brand-border bg-brand-surface hover:bg-brand-surface-2'}`}>
                     <div className="text-lg font-bold font-mono text-brand-text">{s.wpm}</div>
-                    <div className="text-[10px] text-brand-muted uppercase tracking-wide font-mono">WPM · {s.note}</div>
+                    <div className="text-[10px] text-brand-text-muted uppercase tracking-wide font-mono">WPM · {s.note}</div>
                   </button>
                 ))}
               </div>

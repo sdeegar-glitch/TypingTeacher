@@ -64,7 +64,7 @@ const TOOL_CARDS = [
     tag: 'Gaming',
     color: 'text-rose-500',
     bg: 'bg-rose-500/10 border-rose-500/20',
-    tagColor: 'bg-rose-500/10 text-rose-700',
+    tagColor: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
   },
   {
     icon: Space,
@@ -94,7 +94,7 @@ const TOOL_CARDS = [
     tag: 'New',
     color: 'text-teal-500',
     bg: 'bg-teal-500/10 border-teal-500/20',
-    tagColor: 'bg-teal-500/10 text-teal-700',
+    tagColor: 'bg-teal-500/10 text-teal-700 dark:text-teal-300',
   },
   {
     icon: Users,
@@ -104,7 +104,7 @@ const TOOL_CARDS = [
     tag: 'Soon',
     color: 'text-amber-500',
     bg: 'bg-amber-500/10 border-amber-500/20',
-    tagColor: 'bg-amber-500/10 text-amber-700',
+    tagColor: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
   },
   {
     icon: CaseSensitive,
@@ -114,7 +114,7 @@ const TOOL_CARDS = [
     tag: 'New',
     color: 'text-violet-500',
     bg: 'bg-violet-500/10 border-violet-500/20',
-    tagColor: 'bg-violet-500/10 text-violet-700',
+    tagColor: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
   },
   {
     icon: Code,
@@ -124,7 +124,7 @@ const TOOL_CARDS = [
     tag: 'Dev',
     color: 'text-emerald-500',
     bg: 'bg-emerald-500/10 border-emerald-500/20',
-    tagColor: 'bg-emerald-500/10 text-emerald-700',
+    tagColor: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   },
   {
     icon: Languages,
@@ -134,7 +134,7 @@ const TOOL_CARDS = [
     tag: 'Hindi',
     color: 'text-orange-500',
     bg: 'bg-orange-500/10 border-orange-500/20',
-    tagColor: 'bg-orange-500/10 text-orange-700',
+    tagColor: 'bg-orange-500/10 text-orange-700 dark:text-orange-300',
   },
   {
     icon: Hash,
@@ -144,7 +144,7 @@ const TOOL_CARDS = [
     tag: 'New',
     color: 'text-amber-500',
     bg: 'bg-amber-500/10 border-amber-500/20',
-    tagColor: 'bg-amber-500/10 text-amber-700',
+    tagColor: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
   },
 ];
 

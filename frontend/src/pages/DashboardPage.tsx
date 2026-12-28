@@ -180,7 +180,7 @@ export default function DashboardPage() {
         <AnimatePresence>
           {showRewardBanner && (
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-              className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-white px-5 py-2.5 rounded-md shadow-md font-semibold text-sm flex items-center gap-2">
+              className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-slate-950 px-5 py-2.5 rounded-md shadow-md font-semibold text-sm flex items-center gap-2">
               🎁 Daily Reward Claimed! +{rewardXP} XP · Streak: {streak} days 🔥
             </motion.div>
           )}
@@ -195,7 +195,7 @@ export default function DashboardPage() {
           <div className="flex gap-2">
             {!rewardClaimed ? (
               <button onClick={claimDailyReward}
-                className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-md font-semibold text-sm transition-all shadow-sm">
+                className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2 rounded-md font-semibold text-sm transition-all shadow-sm">
                 🎁 Claim Daily Reward
               </button>
             ) : (
