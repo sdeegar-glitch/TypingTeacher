@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useL
 import { Menu, X, Moon, Sun, MessageCircle, Send, ChevronDown } from 'lucide-react';
 import { fetchMe } from './lib/user';
 import Footer from './components/Footer';
+import { TopBannerAd, SideRailAd, NativeAd } from './components/AdUnits';
 import { useTheme } from './store/useThemeStore';
 import { trackVisit } from './lib/api';
 import { initAnalytics, trackPageview, trackEvent } from './lib/analytics';
@@ -444,6 +445,8 @@ const AppContent = () => {
   // navbar too (it used to be suppressed there as well); each of those
   // pages' own height calc accounts for the navbar's height instead.
   const isEmbed = location.pathname.startsWith('/embed');
+  // No ads on admin, sign-in or account pages, or inside the embeddable widget.
+  const showAds = !isEmbed && !/^\/(admin|login|signup|profile)\b/.test(location.pathname);
 
   if (maintenanceMode && !location.pathname.startsWith('/admin')) {
     return <Suspense fallback={null}><MaintenancePage /></Suspense>;
@@ -455,6 +458,8 @@ const AppContent = () => {
     // every element on the site (it did, until this was found and removed).
     <div className={`min-h-screen flex flex-col bg-brand-bg transition-colors ${isEmbed ? 'h-screen overflow-hidden' : ''}`}>
       {!isEmbed && <Navbar />}
+      {showAds && <TopBannerAd />}
+      {showAds && <SideRailAd />}
       <main className={`flex-grow ${isEmbed ? 'overflow-hidden' : ''}`}>
         <Suspense fallback={<div className="min-h-[70vh]" aria-busy="true" />}>
         <Routes>
@@ -572,6 +577,7 @@ const AppContent = () => {
         </Routes>
         </Suspense>
       </main>
+      {showAds && <NativeAd />}
       {!isEmbed && <Footer />}
     </div>
   );

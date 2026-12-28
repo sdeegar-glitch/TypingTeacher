@@ -69,7 +69,6 @@ const PLATFORM_FACTS = [
   { label: 'Hindi Layout Matrices', value: 14, suffix: ' Tested', note: 'INSCRIPT, Kruti Dev & Remington' },
   { label: 'Structured Lessons', value: 461, suffix: ' Total', note: '61 English + 400 Hindi modules' },
   { label: 'Offline Windows App', value: 100, suffix: '% Free', note: 'Native Tauri installer for PC' },
-  { label: 'Test Screen Ads', value: 0, suffix: ' Zero Ads', note: 'Distraction-free exam timers' },
 ];
 
 /* ─── Official Examination Benchmarks (Replaces Fake Reviews) ─── */
@@ -269,7 +268,7 @@ export default function HomePage() {
           PLATFORM FACTS STRIP (Ground Truth Over Fabricated Counts)
          ══════════════════════════════════════════════════════════ */}
       <section className="py-8 px-4 sm:px-6 border-b border-brand-border bg-brand-surface-2">
-        <div className="max-w-6xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
+        <div className="max-w-6xl mx-auto grid sm:grid-cols-3 gap-6 text-center">
           {PLATFORM_FACTS.map((fact) => (
             <div key={fact.label} className="flex flex-col items-center">
               <CountUp to={fact.value} suffix={fact.suffix} />
