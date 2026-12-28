@@ -456,7 +456,7 @@
 /* ─────────────────────────────────────────────────────────────
    TYPING ENGINE — CHARACTER RENDERING
    ───────────────────────────────────────────────────────────── */
-.typing-correct      { color: #2A9DAE; }
+.typing-correct      { color: #1D6F7C; }
 .dark .typing-correct { color: #5EC8D4; }
 
 .typing-error {
