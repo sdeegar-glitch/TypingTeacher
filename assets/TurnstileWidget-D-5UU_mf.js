@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-BNv3lrIs.js";import{n as t,t as n}from"./jsx-runtime-pmtNMKr4.js";var r=e(t(),1);n();function i({onToken:e,resetKey:t}){(0,r.useRef)(null),(0,r.useRef)(null);let[n,i]=(0,r.useState)(!1);return(0,r.useEffect)(()=>{e(null)},[t]),null}export{i as t};
