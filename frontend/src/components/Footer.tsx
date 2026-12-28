@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom';
 import VisitorCounter from './VisitorCounter';
 import TelegramCTA from './TelegramCTA';
 import WhatsAppCTA from './WhatsAppCTA';
-import { YOUTUBE_URL, X_URL } from '../lib/social';
+import { YOUTUBE_URL } from '../lib/social';
+import { useSiteSettings } from '../lib/siteSettings';
+import ContactEmail from './ContactEmail';
 import { trackEvent } from '../lib/analytics';
 
 // lucide-react dropped brand/logo icons a while back, so these two are
@@ -54,6 +56,7 @@ const linkCls = 'hover:text-brand-primary transition-colors duration-150';
  * the only place the Telegram/WhatsApp pair appears on ordinary pages.
  */
 export default function Footer() {
+  const { xUrl } = useSiteSettings();
   return (
     <footer className="border-t border-brand-border py-6 px-4 sm:px-6 mt-auto" style={{ background: 'var(--brand-surface)' }}>
       <div className="max-w-6xl mx-auto">
@@ -78,7 +81,7 @@ export default function Footer() {
                 className="w-8 h-8 rounded-lg flex items-center justify-center border border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary/40 transition-colors">
                 <YouTubeIcon />
               </a>
-              <a href={X_URL} target="_blank" rel="noopener noreferrer"
+              <a href={xUrl} target="_blank" rel="noopener noreferrer"
                 onClick={() => trackEvent('social_click', { network: 'x', page: typeof window !== 'undefined' ? window.location.pathname : '' })}
                 aria-label="FastTypingLab on X"
                 className="w-8 h-8 rounded-lg flex items-center justify-center border border-brand-border text-brand-muted hover:text-brand-primary hover:border-brand-primary/40 transition-colors">
@@ -112,7 +115,7 @@ export default function Footer() {
           <p>© 2026 FastTypingLab. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-4">
             <VisitorCounter />
-            <a href="mailto:fasttypinglab@gmail.com" className={linkCls}>fasttypinglab@gmail.com</a>
+            <ContactEmail className={linkCls} />
           </div>
         </div>
       </div>

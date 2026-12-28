@@ -39,6 +39,34 @@ export async function deleteAdminTest(id: string): Promise<boolean> {
   return res.ok;
 }
 
+export type TestLayout = 'en' | 'mangal_inscript' | 'kruti_dev';
+export interface TestInput {
+  title: string;
+  content: string;
+  layout: TestLayout;
+  difficulty_level: 'easy' | 'medium' | 'hard';
+  category: string;
+  excerpt: string;
+  is_published: boolean;
+}
+export interface TestDetail extends Omit<TestInput, 'layout'> {
+  id: string;
+  display_content: string | null;
+  keyboard_layout: Exclude<TestLayout, 'en'> | null;
+}
+
+export async function fetchAdminTest(id: string): Promise<TestDetail> {
+  return authedJson(`/api/admin/tests/${id}`);
+}
+
+export async function saveAdminTest(id: string | null, body: Partial<TestInput>): Promise<void> {
+  await authedJson(id ? `/api/admin/tests/${id}` : '/api/admin/tests', {
+    method: id ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 // ─── Categories (real, derived from typing_test.category — read-only) ──
 export async function fetchAdminCategories(): Promise<Category[]> {
   return authedJson('/api/admin/categories');
@@ -63,18 +91,29 @@ export async function setUserBanned(id: string, is_banned: boolean): Promise<boo
   return res.ok;
 }
 
+export interface UserSession {
+  started_at: string;
+  duration: number;
+  net_wpm: number;
+  accuracy: number;
+  errors: number;
+}
+
+export async function fetchUserSessions(id: string): Promise<UserSession[]> {
+  return authedJson(`/api/admin/users/${id}/sessions`);
+}
+
 // ─── Settings (real, non-secret fields — app_settings table) ───
 export async function fetchAppSettings(): Promise<AppSettings> {
   return authedJson('/api/admin/settings');
 }
 
-export async function updateAppSettings(partial: Partial<AppSettings>): Promise<boolean> {
-  const res = await fetch(`${API}/api/admin/settings`, {
+export async function updateAppSettings(partial: Partial<AppSettings>): Promise<void> {
+  await authedJson('/api/admin/settings', {
     method: 'PUT',
-    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(partial),
   });
-  return res.ok;
 }
 
 // ─── SEO (real, per typing_test row) ────────────────────────

@@ -1,4 +1,7 @@
 import express from 'express';
+import { buildTestRow } from '../services/testInput.js';
+import { makeSlug } from '../generation/qualityGate.js';
+import { sha256 } from '../generation/embeddings.js';
 import { supabase } from '../supabaseClient.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { logActivity } from '../activityLog.js';
@@ -184,6 +187,69 @@ router.get('/tests', async (req, res) => {
   res.json(data);
 });
 
+// GET /api/admin/tests/:id — one test with its passage, for the editor
+router.get('/tests/:id', async (req, res) => {
+  const { data, error } = await supabase
+    .from('typing_test')
+    .select('id, title, slug, excerpt, content, display_content, difficulty_level, category, is_published, keyboard_layout')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: 'Test not found' });
+  res.json(data);
+});
+
+// POST /api/admin/tests — write a test by hand
+router.post('/tests', async (req, res) => {
+  const built = buildTestRow(req.body);
+  if (built.error) return res.status(400).json({ error: built.error });
+
+  const { data, error } = await supabase
+    .from('typing_test')
+    .insert({
+      ...built.row,
+      slug: makeSlug(built.row.title),
+      content_hash: sha256(built.plainText),
+      typing_duration_options: ['1min', '3min', '5min', '10min'],
+    })
+    .select('id, title')
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  logActivity({ action: 'test_created', entity: 'typing_test', actor_email: req.adminUser.email, ip: req.ip, meta: { title: data.title } });
+  res.status(201).json(data);
+});
+
+// PATCH /api/admin/tests/:id — edit a test. The slug never changes, so
+// existing links keep working.
+router.patch('/tests/:id', async (req, res) => {
+  const { data: existing, error: findErr } = await supabase
+    .from('typing_test').select('keyboard_layout').eq('id', req.params.id).maybeSingle();
+  if (findErr) return res.status(500).json({ error: findErr.message });
+  if (!existing) return res.status(404).json({ error: 'Test not found' });
+
+  const built = buildTestRow(req.body, existing);
+  if (built.error) return res.status(400).json({ error: built.error });
+
+  const updates = { ...built.row, updated_at: new Date().toISOString() };
+  if (built.plainText) Object.assign(updates, { content_hash: sha256(built.plainText), content_embedding: null });
+  const { data, error } = await supabase.from('typing_test').update(updates).eq('id', req.params.id).select('id, title').single();
+  if (error) return res.status(500).json({ error: error.message });
+  logActivity({ action: 'test_updated', entity: 'typing_test', actor_email: req.adminUser.email, ip: req.ip, meta: { title: data.title } });
+  res.json(data);
+});
+
+// GET /api/admin/users/:id/sessions — a user's latest typing sessions
+router.get('/users/:id/sessions', async (req, res) => {
+  const { data, error } = await supabase
+    .from('test_sessions')
+    .select('started_at, duration, net_wpm, accuracy, errors')
+    .eq('user_id', req.params.id)
+    .order('started_at', { ascending: false })
+    .limit(10);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
 // DELETE /api/admin/tests/:id
 router.delete('/tests/:id', async (req, res) => {
   const { data: target } = await supabase.from('typing_test').select('title').eq('id', req.params.id).maybeSingle();
@@ -282,7 +348,8 @@ router.get('/analytics', async (req, res) => {
 });
 
 // ─── Settings (non-secret fields only — API keys/SMTP stay env-managed) ──
-const SETTINGS_KEYS = ['siteName', 'tagline', 'siteUrl', 'supportEmail', 'maintenanceMode', 'twitterUrl', 'githubUrl', 'mistakeHandling'];
+// Every key here is read somewhere on the public site (routes/publicSettings.js).
+const SETTINGS_KEYS = ['maintenanceMode', 'mistakeHandling', 'contactEmail', 'xUrl'];
 
 router.get('/settings', async (req, res) => {
   const { data, error } = await supabase.from('app_settings').select('key, value').in('key', SETTINGS_KEYS);
@@ -296,6 +363,9 @@ router.get('/settings', async (req, res) => {
 router.put('/settings', async (req, res) => {
   const updates = Object.entries(req.body || {}).filter(([k]) => SETTINGS_KEYS.includes(k));
   if (!updates.length) return res.status(400).json({ error: 'No valid settings keys provided' });
+  const { contactEmail, xUrl } = req.body;
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return res.status(400).json({ error: 'Contact email is not a valid address.' });
+  if (xUrl && !/^https:\/\/\S+$/.test(xUrl)) return res.status(400).json({ error: 'X link must start with https://' });
 
   for (const [key, value] of updates) {
     const { error } = await supabase.from('app_settings').upsert({ key, value: String(value), updated_at: new Date().toISOString() });

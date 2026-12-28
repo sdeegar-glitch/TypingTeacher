@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bell, Search, User } from 'lucide-react';
+import { Bell, User } from 'lucide-react';
 import type { SidebarPage, ActivityLog } from './types';
 import { fetchAdminLogs } from './api';
 import AdminSidebar from './Sidebar';
@@ -83,7 +83,6 @@ export default function AdminDashboard() {
   const [session, setSession] = useState<SessionState>('checking');
   const [adminUser, setAdminUser] = useState<{ email: string; name: string | null } | null>(null);
   const [activePage, setActivePage] = useState<SidebarPage>('overview');
-  const [notifOpen, setNotifOpen] = useState(false);
   const [userCount, setUserCount] = useState<number | undefined>(undefined);
   const [recentLogCount, setRecentLogCount] = useState<number | undefined>(undefined);
 
@@ -154,22 +153,12 @@ export default function AdminDashboard() {
             <p className="text-xs text-slate-500 hidden sm:block">fasttypinglab.com · Admin Panel</p>
           </div>
 
-          {/* Search */}
-          <div className="hidden md:flex relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input
-              placeholder="Quick search..."
-              className="pl-8 pr-4 py-1.5 bg-slate-900 border border-slate-800 rounded-md text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary-500/40 focus:border-primary-500 w-48"
-            />
-            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 bg-slate-800 px-1 rounded">⌘K</span>
-          </div>
-
           {/* Actions */}
           <div className="flex items-center gap-2">
             <div className="relative">
-              <button onClick={() => setNotifOpen(!notifOpen)} className="relative p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-md transition-colors">
+              <button aria-label="Notifications" onClick={() => setActivePage('notifications')} className="relative p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-md transition-colors">
                 <Bell size={18} />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full" />
+                {!!recentLogCount && <span className="absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full" />}
               </button>
             </div>
             <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-md px-3 py-1.5">

@@ -1,8 +1,8 @@
+import ContactEmail from '../components/ContactEmail';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Seo from '../components/Seo';
 
-const EMAIL = 'fasttypinglab@gmail.com';
 const UPDATED = 'September 16, 2026';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -64,7 +64,7 @@ export default function DisclaimerPage() {
 
         <Section title="8. Contact Us">
           <p>Questions about this Disclaimer? Email us at{' '}
-            <a href={`mailto:${EMAIL}`} className="text-brand-primary hover:underline">{EMAIL}</a>, or see our{' '}
+            <ContactEmail className="text-brand-primary hover:underline" />, or see our{' '}
             <Link to="/contact/" className="text-brand-primary hover:underline">Contact page</Link>.
           </p>
         </Section>

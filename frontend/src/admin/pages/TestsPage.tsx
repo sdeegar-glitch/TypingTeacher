@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Search, Plus, Trash2, Star, Eye, Globe, GlobeLock, RefreshCw } from 'lucide-react';
 import type { TypingTest } from '../types';
+import TestEditor from './TestEditor';
 import { fetchAdminTests, deleteAdminTest, authHeaders } from '../api';
 
 const DIFF_COLORS: Record<string, string> = {
@@ -16,6 +17,8 @@ export default function TestsPage() {
   const [filterDiff, setFilterDiff] = useState('all');
   const [generating, setGenerating] = useState(false);
   const [toast, setToast] = useState('');
+  // undefined = editor closed, null = new test, string = editing that id
+  const [editing, setEditing] = useState<string | null | undefined>(undefined);
 
   const loadTests = async () => {
     setLoading(true);
@@ -69,6 +72,15 @@ export default function TestsPage() {
 
   return (
     <div className="p-6 space-y-6">
+      {editing !== undefined && (
+        <TestEditor
+          testId={editing}
+          categories={[...new Set(tests.map(t => t.category).filter(Boolean))].sort()}
+          onClose={() => setEditing(undefined)}
+          onSaved={msg => { setEditing(undefined); showToast(msg); loadTests(); }}
+        />
+      )}
+
       {/* Toast */}
       {toast && (
         <div className="fixed top-6 right-6 z-50 bg-indigo-600 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-2xl border border-indigo-500/50">
@@ -86,7 +98,7 @@ export default function TestsPage() {
             <RefreshCw size={16} className={generating ? 'animate-spin' : ''} />
             {generating ? 'Generating...' : 'AI Generate'}
           </button>
-          <button className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+          <button onClick={() => setEditing(null)} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
             <Plus size={16} /> New Test
           </button>
         </div>
@@ -153,7 +165,7 @@ export default function TestsPage() {
               </div>
 
               <div className="flex items-center gap-2 mt-1">
-                <button className="flex-1 text-xs bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 py-2 rounded-lg font-semibold transition-colors">
+                <button onClick={() => setEditing(test.id)} className="flex-1 text-xs bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 py-2 rounded-lg font-semibold transition-colors">
                   Edit
                 </button>
                 <button onClick={() => handleDelete(test.id)} className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors">

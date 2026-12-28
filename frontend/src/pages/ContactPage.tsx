@@ -1,9 +1,9 @@
+import ContactEmail from '../components/ContactEmail';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, MessageCircle, HelpCircle } from 'lucide-react';
 import Seo from '../components/Seo';
 
-const EMAIL = 'fasttypinglab@gmail.com';
 
 export default function ContactPage() {
   useEffect(() => { document.title = 'Contact Us | FastTypingLab'; }, []);
@@ -29,7 +29,7 @@ export default function ContactPage() {
             </div>
             <div>
               <h2 className="font-bold text-base mb-1">Email us</h2>
-              <a href={`mailto:${EMAIL}`} className="text-brand-primary font-semibold hover:underline break-all">{EMAIL}</a>
+              <ContactEmail className="text-brand-primary font-semibold hover:underline break-all" />
               <p className="text-brand-text-muted text-sm mt-1">We usually reply within 1–2 working days.</p>
             </div>
           </div>

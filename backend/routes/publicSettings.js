@@ -3,14 +3,11 @@ import { supabase } from '../supabaseClient.js';
 
 const router = express.Router();
 
-// Settings that are safe to expose without admin auth — deliberately a
-// tiny allow-list, distinct from the admin SETTINGS_KEYS list in
-// routes/admin.js, since most app_settings rows aren't meant for public
-// consumption (e.g. maintenanceMode messaging, contact info).
-const PUBLIC_KEYS = ['mistakeHandling'];
+// Settings that are safe to expose without admin auth — an explicit
+// allow-list, since not every app_settings row is meant for the public.
+const PUBLIC_KEYS = ['mistakeHandling', 'maintenanceMode', 'contactEmail', 'xUrl'];
 
-// GET /api/settings/public — read-only, used by the typing test page to
-// know whether strict mistake-correction mode is enabled site-wide.
+// GET /api/settings/public — read-only, used by the website.
 router.get('/public', async (req, res) => {
   const { data, error } = await supabase.from('app_settings').select('key, value').in('key', PUBLIC_KEYS);
   if (error) return res.status(500).json({ error: error.message });
@@ -18,6 +15,9 @@ router.get('/public', async (req, res) => {
   for (const row of data || []) settings[row.key] = row.value;
   res.json({
     mistakeHandling: settings.mistakeHandling === 'strict' ? 'strict' : 'lenient',
+    maintenanceMode: settings.maintenanceMode === 'true',
+    contactEmail: settings.contactEmail || '',
+    xUrl: settings.xUrl || '',
   });
 });
 

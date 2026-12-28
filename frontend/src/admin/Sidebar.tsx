@@ -56,11 +56,11 @@ export default function AdminSidebar({ activePage, onNavigate, onLogout, userCou
               onClick={() => { onNavigate(item.id); setMobileOpen(false); }}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-md transition-all duration-150 group relative ${
                 active
-                  ? 'bg-brand-primary/20 text-brand-primary border border-brand-primary/30 font-semibold'
+                  ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'
               }`}
             >
-              <span className={active ? 'text-brand-primary' : 'text-slate-500 group-hover:text-slate-300'}>{item.icon}</span>
+              <span className={active ? 'text-indigo-300' : 'text-slate-500 group-hover:text-slate-300'}>{item.icon}</span>
               {!collapsed && (
                 <>
                   <span className="text-sm font-medium flex-1 text-left">{item.label}</span>

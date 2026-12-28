@@ -89,14 +89,10 @@ export interface ActivityLog {
 }
 
 export interface AppSettings {
-  siteName: string;
-  tagline: string;
-  siteUrl: string;
-  supportEmail: string;
   maintenanceMode: boolean;
-  twitterUrl: string;
-  githubUrl: string;
   mistakeHandling: 'strict' | 'lenient';
+  contactEmail: string;
+  xUrl: string;
 }
 
 export interface SeoTest {

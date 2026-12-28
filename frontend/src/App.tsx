@@ -9,6 +9,7 @@ import { trackVisit } from './lib/api';
 import { initAnalytics, trackPageview, trackEvent } from './lib/analytics';
 import { captureReferralFromUrl } from './lib/referral';
 import { WHATSAPP_URL, TELEGRAM_URL } from './lib/social';
+import { useSiteSettings } from './lib/siteSettings';
 
 const TypingTestPage = lazy(() => import('./pages/TypingTestPage'));
 const TypingReportPage = lazy(() => import('./pages/TypingReportPage'));
@@ -405,9 +406,11 @@ const BlogPostPage = lazy(() => import('./pages/BlogPostPage'));
 const AiTutorPage = lazy(() => import('./pages/AiTutorPage'));
 const ExamLandingPage = lazy(() => import('./pages/ExamLandingPage'));
 const SiteMapPage = lazy(() => import('./pages/SiteMapPage'));
+const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 
 const AppContent = () => {
   const location = useLocation();
+  const { maintenanceMode } = useSiteSettings();
 
   // Record one visit per browser session (survives SPA navigation & remounts).
   useEffect(() => {
@@ -441,6 +444,10 @@ const AppContent = () => {
   // navbar too (it used to be suppressed there as well); each of those
   // pages' own height calc accounts for the navbar's height instead.
   const isEmbed = location.pathname.startsWith('/embed');
+
+  if (maintenanceMode && !location.pathname.startsWith('/admin')) {
+    return <Suspense fallback={null}><MaintenancePage /></Suspense>;
+  }
 
   return (
     // No font-sans here: that Tailwind utility sets the generic ui-sans-serif

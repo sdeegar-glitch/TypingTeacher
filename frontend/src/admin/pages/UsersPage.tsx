@@ -1,7 +1,7 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, Fragment } from 'react';
 import { Search, Ban, Shield, Trash2, Eye, ChevronDown, Download } from 'lucide-react';
 import type { PlatformUser } from '../types';
-import { fetchAdminUsers, deleteAdminUser, setUserBanned } from '../api';
+import { fetchAdminUsers, deleteAdminUser, setUserBanned, fetchUserSessions, type UserSession } from '../api';
 
 const ROLE_COLORS: Record<string, string> = {
   admin: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
@@ -22,6 +22,7 @@ export default function UsersPage() {
   const [filterRole, setFilterRole] = useState('all');
   const [page, setPage] = useState(1);
   const PER_PAGE = 8;
+  const [viewing, setViewing] = useState<{ id: string; sessions: UserSession[] | null; error?: boolean } | null>(null);
 
   useEffect(() => {
     fetchAdminUsers().then(setUsers).catch(() => {}).finally(() => setLoading(false));
@@ -58,6 +59,48 @@ export default function UsersPage() {
     else alert('Failed to update ban status.');
   };
 
+  const viewUser = (id: string) => {
+    if (viewing?.id === id) { setViewing(null); return; }
+    setViewing({ id, sessions: null });
+    fetchUserSessions(id)
+      .then(sessions => setViewing(v => (v?.id === id ? { id, sessions } : v)))
+      .catch(() => setViewing(v => (v?.id === id ? { id, sessions: [], error: true } : v)));
+  };
+
+  const bulk = async (action: 'ban' | 'delete') => {
+    const ids = [...selectedIds];
+    const warning = action === 'delete'
+      ? `Permanently delete ${ids.length} account(s)? This cannot be undone.`
+      : `Ban ${ids.length} account(s)? They will be unable to log in.`;
+    if (!confirm(warning)) return;
+    const done = new Set<string>();
+    for (const id of ids) {
+      const ok = action === 'delete' ? await deleteAdminUser(id) : await setUserBanned(id, true);
+      if (ok) done.add(id);
+    }
+    setUsers(prev => action === 'delete'
+      ? prev.filter(u => !done.has(u.id))
+      : prev.map(u => (done.has(u.id) ? { ...u, is_banned: true } : u)));
+    setSelectedIds(new Set());
+    if (done.size < ids.length) alert(`${ids.length - done.size} of ${ids.length} failed (your own admin account can't be changed).`);
+  };
+
+  const exportCsv = () => {
+    // Names are chosen by users: quote everything and defuse spreadsheet formulas.
+    const cell = (v: unknown) => `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+    const rows = [
+      ['Name', 'Email', 'Role', 'Tests', 'Best WPM', 'Accuracy', 'Joined', 'Banned'],
+      ...filtered.map(u => [u.name, u.email, u.role, u.total_tests, u.best_wpm, u.average_accuracy, u.created_at, u.is_banned ? 'yes' : 'no']),
+    ];
+    const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'users.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -65,7 +108,7 @@ export default function UsersPage() {
           <h1 className="text-2xl font-black text-white">Users Management</h1>
           <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : `${filtered.length} users found`}</p>
         </div>
-        <button className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+        <button onClick={exportCsv} disabled={!filtered.length} className="flex items-center gap-2 disabled:opacity-50 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
           <Download size={16} /> Export CSV
         </button>
       </div>
@@ -103,10 +146,10 @@ export default function UsersPage() {
           <span className="text-indigo-300 text-sm font-semibold">{selectedIds.size} selected</span>
           <button onClick={() => setSelectedIds(new Set())} className="text-xs text-slate-400 hover:text-white ml-2">Clear</button>
           <div className="ml-auto flex gap-2">
-            <button className="text-xs bg-red-500/20 text-red-400 border border-red-500/30 px-3 py-1 rounded-lg hover:bg-red-500/30 transition-colors">
+            <button onClick={() => bulk('delete')} className="text-xs bg-red-500/20 text-red-400 border border-red-500/30 px-3 py-1 rounded-lg hover:bg-red-500/30 transition-colors">
               Bulk Delete
             </button>
-            <button className="text-xs bg-amber-500/20 text-amber-400 border border-amber-500/30 px-3 py-1 rounded-lg hover:bg-amber-500/30 transition-colors">
+            <button onClick={() => bulk('ban')} className="text-xs bg-amber-500/20 text-amber-400 border border-amber-500/30 px-3 py-1 rounded-lg hover:bg-amber-500/30 transition-colors">
               Bulk Ban
             </button>
           </div>
@@ -133,13 +176,14 @@ export default function UsersPage() {
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading && (
-                <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-500">Loading users…</td></tr>
+                <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">Loading users…</td></tr>
               )}
               {!loading && paged.length === 0 && (
-                <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-500">No users found.</td></tr>
+                <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">No users found.</td></tr>
               )}
               {paged.map(user => (
-                <tr key={user.id} className="hover:bg-white/3 transition-colors">
+                <Fragment key={user.id}>
+                <tr className="hover:bg-white/3 transition-colors">
                   <td className="px-4 py-3">
                     <input type="checkbox" checked={selectedIds.has(user.id)} onChange={() => toggleSelect(user.id)} className="rounded" />
                   </td>
@@ -175,7 +219,7 @@ export default function UsersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
-                      <button title="View" className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+                      <button title="Recent sessions" aria-expanded={viewing?.id === user.id} onClick={() => viewUser(user.id)} className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
                         <Eye size={14} />
                       </button>
                       <button title={user.is_banned ? 'Unban' : 'Ban'} onClick={() => toggleBan(user)} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-amber-400/10 rounded-lg transition-colors">
@@ -187,6 +231,25 @@ export default function UsersPage() {
                     </div>
                   </td>
                 </tr>
+                {viewing?.id === user.id && (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-3 bg-black/20 text-xs text-slate-300">
+                      {viewing.sessions === null ? 'Loading…'
+                        : viewing.error ? 'Could not load sessions.'
+                        : viewing.sessions.length === 0 ? 'No typing sessions yet.'
+                        : (
+                          <ul className="space-y-1">
+                            {viewing.sessions.map(s => (
+                              <li key={s.started_at}>
+                                {formatDate(s.started_at)} · {Math.round(s.net_wpm)} wpm · {Math.round(s.accuracy)}% · {s.errors} errors · {s.duration}s
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
