@@ -48,7 +48,8 @@
     --brand-primary:    #304C53;
     --brand-secondary:  #5A2F25;
     --brand-accent:     #2A9DAE;
-    --brand-cta:        #BC6C50;
+    /* Darker than the #BC6C50 terracotta: that is only 3.89:1 on white. */
+    --brand-cta:        #9F563D;
     --brand-sand:       #DDAD9C;
 
     --brand-bg:         #F6F3EE;
@@ -606,4 +607,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .typing-word-active, .typing-space-active { animation: none; }
+}
+
+/* Dark mode turns --brand-primary pale cyan, where white text is 1.43:1.
+   Unlayered, so it wins over the text-white utility. */
+.dark .bg-brand-primary.text-white { color: var(--brand-bg); }
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .bg-brand-primary.text-white { color: var(--brand-bg); }
 }

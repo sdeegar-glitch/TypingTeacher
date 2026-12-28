@@ -250,7 +250,7 @@ export default function HomePage() {
               </div>
               <div>
                 <div className="text-[10px] text-brand-muted uppercase">Accuracy</div>
-                <div className="text-base font-bold text-emerald-600 dark:text-emerald-400">98%</div>
+                <div className="text-base font-bold text-emerald-700 dark:text-emerald-400">98%</div>
               </div>
               <div>
                 <div className="text-[10px] text-brand-muted uppercase">Errors</div>
