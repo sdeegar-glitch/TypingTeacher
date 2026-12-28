@@ -1,16 +1,17 @@
 import type { DashboardStats, AnalyticsPoint, PlatformUser, TypingTest, Category, ActivityLog, AppSettings, SeoTest, AdminAnalytics } from './types';
 
+import { adminFetch } from './session';
+
 const API = import.meta.env.VITE_API_URL || 'https://api.fasttypinglab.com';
 
-export function authHeaders(): HeadersInit {
-  const token = localStorage.getItem('adminToken');
-  return token ? { Authorization: `Bearer ${token}` } : {};
+async function authed(path: string, init?: RequestInit): Promise<Response> {
+  const res = await adminFetch(path, init);
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Request to ${path} failed (${res.status})`);
+  return res;
 }
 
 async function authedJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers || {}) } });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Request to ${path} failed (${res.status})`);
-  return res.json();
+  return (await authed(path, init)).json();
 }
 
 // ─── Overview (real) ───────────────────────────────────────
@@ -34,9 +35,8 @@ export async function fetchAdminTests(): Promise<TypingTest[]> {
   return authedJson('/api/admin/tests');
 }
 
-export async function deleteAdminTest(id: string): Promise<boolean> {
-  const res = await fetch(`${API}/api/admin/tests/${id}`, { method: 'DELETE', headers: authHeaders() });
-  return res.ok;
+export async function deleteAdminTest(id: string): Promise<void> {
+  await authed(`/api/admin/tests/${id}`, { method: 'DELETE' });
 }
 
 export type TestLayout = 'en' | 'mangal_inscript' | 'kruti_dev';
@@ -77,18 +77,16 @@ export async function fetchAdminUsers(): Promise<PlatformUser[]> {
   return authedJson('/api/admin/users');
 }
 
-export async function deleteAdminUser(id: string): Promise<boolean> {
-  const res = await fetch(`${API}/api/admin/users/${id}`, { method: 'DELETE', headers: authHeaders() });
-  return res.ok;
+export async function deleteAdminUser(id: string): Promise<void> {
+  await authed(`/api/admin/users/${id}`, { method: 'DELETE' });
 }
 
-export async function setUserBanned(id: string, is_banned: boolean): Promise<boolean> {
-  const res = await fetch(`${API}/api/admin/users/${id}/ban`, {
+export async function setUserBanned(id: string, is_banned: boolean): Promise<void> {
+  await authed(`/api/admin/users/${id}/ban`, {
     method: 'PATCH',
-    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ is_banned }),
   });
-  return res.ok;
 }
 
 export interface UserSession {
@@ -121,19 +119,12 @@ export async function fetchAdminSeo(): Promise<SeoTest[]> {
   return authedJson('/api/admin/seo');
 }
 
-export async function updateTestSeo(id: string, fields: { seo_title?: string; seo_description?: string }): Promise<boolean> {
-  const res = await fetch(`${API}/api/admin/tests/${id}/seo`, {
+export async function updateTestSeo(id: string, fields: { seo_title?: string; seo_description?: string }): Promise<void> {
+  await authed(`/api/admin/tests/${id}/seo`, {
     method: 'PATCH',
-    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(fields),
   });
-  return res.ok;
-}
-
-export async function fetchSitemapPreview(): Promise<string> {
-  const res = await fetch(`${API}/api/admin/seo/sitemap`, { headers: authHeaders() });
-  if (!res.ok) throw new Error('Failed to load sitemap preview');
-  return res.text();
 }
 
 // ─── Activity logs (real — backs Logs/Security/Notifications) ──
@@ -158,7 +149,7 @@ export async function disable2fa(code: string): Promise<{ enabled: boolean }> {
   return authedJson('/api/admin/2fa/disable', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
 }
 
-export async function submit2faLogin(pendingToken: string, code: string): Promise<{ accessToken: string }> {
+export async function submit2faLogin(pendingToken: string, code: string): Promise<{ accessToken: string; refreshToken?: string }> {
   const res = await fetch(`${API}/auth/login/2fa`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -172,14 +163,15 @@ export async function submit2faLogin(pendingToken: string, code: string): Promis
 export type GenerationSlot = 'en' | 'hi_mangal' | 'hi_kruti';
 
 export async function triggerGeneration(slot?: GenerationSlot, count?: number): Promise<{ message: string }> {
-  const res = await fetch(`${API}/api/tests/generate`, {
+  return authedJson('/api/tests/generate', {
     method: 'POST',
-    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(slot ? { slot, count } : {}),
   });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'Failed to start generation');
-  return res.json();
 }
+
+export const FULL_BATCH_CONFIRM =
+  'Run the full daily batch (12 tests)? It can take 30 minutes or more. Each test is published on the site and posted to Telegram.';
 
 export interface GenerationLogEntry {
   id: string;

@@ -71,6 +71,13 @@ async function sendMessage({ text, replyMarkup, disablePreview = false, chatId }
   }
 }
 
+/** Plain warning DM to the admin. No-op without TELEGRAM_ADMIN_CHAT_ID. */
+export async function postAdminAlert(text) {
+  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (!chatId) return { skipped: 'not-configured' };
+  return sendMessage({ text: escapeHtml(text), chatId, disablePreview: true });
+}
+
 function buildMessage(test) {
   const lang = test.language === 'hi' ? 'hi' : 'en';
   const intro = LANG_INTRO[lang];

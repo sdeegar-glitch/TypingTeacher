@@ -192,6 +192,8 @@ export async function trackVisit(path: string): Promise<VisitorCount> {
 export async function fetchVisitorCount(): Promise<VisitorCount> {
   try {
     const res = await fetch(`${API_URL}/api/visitors/count`);
+    // An error body has no totals; rendering it used to blank the whole page.
+    if (!res.ok) return { total: 0, unique: null };
     return await res.json();
   } catch {
     return { total: 0, unique: null };

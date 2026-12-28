@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import LoadError from '../LoadError';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Users, FileText, Eye, Zap, Activity } from 'lucide-react';
 import type { DashboardStats, AnalyticsPoint, ActivityLog } from '../types';
@@ -48,20 +49,26 @@ export default function OverviewPage() {
   const [diffDist, setDiffDist] = useState({ easy: 0, medium: 0, hard: 0 });
   const [logs, setLogs] = useState<ActivityLog[]>([]);
 
-  useEffect(() => {
+  const [error, setError] = useState('');
+
+  const load = useCallback(() => {
     fetchOverview().then(({ stats, chartData, difficultyDistribution }) => {
       setStats(stats);
       setChartData(chartData);
       setDiffDist(difficultyDistribution);
-    }).catch(() => {});
-    fetchAdminLogs().then(all => setLogs(all.slice(0, 8))).catch(() => {});
+    }).catch(e => setError(e.message));
+    fetchAdminLogs().then(all => setLogs(all.slice(0, 8))).catch(e => setError(e.message));
   }, []);
+  const retry = () => { setError(''); load(); };
+  useEffect(() => { load(); }, [load]);
 
   if (!stats) return (
     <div className="p-8">
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-        {[...Array(6)].map((_, i) => <div key={i} className="h-32 rounded-lg bg-white/5 animate-pulse" />)}
-      </div>
+      {error ? <LoadError message={error} onRetry={retry} /> : (
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+          {[...Array(6)].map((_, i) => <div key={i} className="h-32 rounded-lg bg-white/5 animate-pulse" />)}
+        </div>
+      )}
     </div>
   );
 
@@ -73,6 +80,8 @@ export default function OverviewPage() {
 
   return (
     <div className="p-6 space-y-6">
+      {error && <LoadError message={error} onRetry={retry} />}
+
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-white">Dashboard Overview</h1>
@@ -151,7 +160,7 @@ export default function OverviewPage() {
       <div className="bg-slate-900/60 border border-white/10 rounded-lg p-5 shadow-sm">
         <h3 className="text-white font-bold mb-4">Live Activity Feed</h3>
         <div className="space-y-3 max-h-48 overflow-y-auto">
-          {logs.length === 0 && <p className="text-sm text-slate-500">No activity recorded yet.</p>}
+          {!error && logs.length === 0 && <p className="text-sm text-slate-500">No activity recorded yet.</p>}
           {logs.map(log => (
             <div key={log.id} className="flex items-start gap-3">
               <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${log.status === 'success' ? 'bg-emerald-400' : log.status === 'warning' ? 'bg-amber-400' : 'bg-rose-400'}`} />

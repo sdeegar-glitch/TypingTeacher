@@ -2,7 +2,10 @@ import { useState, useEffect } from 'react';
 import { Search, Plus, Trash2, Star, Eye, Globe, GlobeLock, RefreshCw } from 'lucide-react';
 import type { TypingTest } from '../types';
 import TestEditor from './TestEditor';
-import { fetchAdminTests, deleteAdminTest, authHeaders } from '../api';
+import { fetchAdminTests, deleteAdminTest, triggerGeneration, FULL_BATCH_CONFIRM } from '../api';
+import LoadError from '../LoadError';
+
+const PAGE_SIZE = 60;
 
 const DIFF_COLORS: Record<string, string> = {
   easy: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
@@ -16,16 +19,19 @@ export default function TestsPage() {
   const [search, setSearch] = useState('');
   const [filterDiff, setFilterDiff] = useState('all');
   const [generating, setGenerating] = useState(false);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [visible, setVisible] = useState(PAGE_SIZE);
   // undefined = editor closed, null = new test, string = editing that id
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
 
   const loadTests = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       setTests(await fetchAdminTests());
-    } catch {
-      setTests([]);
+    } catch (err) {
+      setLoadError((err as Error).message);
     }
     setLoading(false);
   };
@@ -34,31 +40,30 @@ export default function TestsPage() {
     loadTests();
   }, []);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3000);
+  const showToast = (text: string, error = false) => {
+    setToast({ text, error });
+    setTimeout(() => setToast(null), error ? 8000 : 4000);
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this test?')) return;
-    const ok = await deleteAdminTest(id);
-    if (ok) {
+    try {
+      await deleteAdminTest(id);
       setTests(prev => prev.filter(t => t.id !== id));
       showToast('Test deleted.');
+    } catch (err) {
+      showToast(`Delete failed: ${(err as Error).message}`, true);
     }
   };
 
   const triggerGenerate = async () => {
+    if (!confirm(FULL_BATCH_CONFIRM)) return;
     setGenerating(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'https://api.fasttypinglab.com'}/api/tests/generate`, {
-        method: 'POST',
-        headers: authHeaders(),
-      });
-      if (res.ok) {
-        showToast('AI generation started in background. Refresh in ~30s.');
-        setTimeout(() => loadTests(), 35000);
-      }
+      const { message } = await triggerGeneration();
+      showToast(message);
+    } catch (err) {
+      showToast((err as Error).message, true);
     } finally {
       setGenerating(false);
     }
@@ -83,15 +88,15 @@ export default function TestsPage() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed top-6 right-6 z-50 bg-indigo-600 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-2xl border border-indigo-500/50">
-          {toast}
+        <div role="status" className={`fixed top-6 right-6 z-50 max-w-sm text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-2xl border ${toast.error ? 'bg-rose-700 border-rose-500/50' : 'bg-indigo-600 border-indigo-500/50'}`}>
+          {toast.text}
         </div>
       )}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-white">Typing Tests</h1>
-          <p className="text-slate-400 text-sm mt-1">{filtered.length} tests · AI-generated daily</p>
+          <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : `${filtered.length} tests`} · AI-generated daily</p>
         </div>
         <div className="flex gap-3">
           <button onClick={triggerGenerate} disabled={generating} className="flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/10 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50">
@@ -112,14 +117,14 @@ export default function TestsPage() {
             type="text"
             placeholder="Search tests..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setVisible(PAGE_SIZE); }}
             className="w-full pl-9 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500/50"
           />
         </div>
         {['all', 'easy', 'medium', 'hard'].map(d => (
           <button
             key={d}
-            onClick={() => setFilterDiff(d)}
+            onClick={() => { setFilterDiff(d); setVisible(PAGE_SIZE); }}
             className={`px-4 py-2 rounded-xl text-sm font-semibold border transition-colors capitalize ${filterDiff === d ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30' : 'bg-white/5 text-slate-400 border-white/10 hover:border-white/20'}`}
           >
             {d === 'all' ? 'All Levels' : d}
@@ -131,6 +136,8 @@ export default function TestsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {[...Array(6)].map((_, i) => <div key={i} className="h-48 rounded-2xl bg-white/5 animate-pulse" />)}
         </div>
+      ) : loadError ? (
+        <LoadError message={loadError} onRetry={loadTests} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-24 text-slate-500">
           <div className="text-5xl mb-4">📄</div>
@@ -139,7 +146,7 @@ export default function TestsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map(test => (
+          {filtered.slice(0, visible).map(test => (
             <div key={test.id} className="bg-white/5 border border-white/10 hover:border-indigo-500/40 rounded-2xl p-5 flex flex-col gap-3 group transition-all">
               <div className="flex items-start justify-between gap-2">
                 <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border ${DIFF_COLORS[test.difficulty_level] || DIFF_COLORS.medium}`}>
@@ -168,13 +175,19 @@ export default function TestsPage() {
                 <button onClick={() => setEditing(test.id)} className="flex-1 text-xs bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 py-2 rounded-lg font-semibold transition-colors">
                   Edit
                 </button>
-                <button onClick={() => handleDelete(test.id)} className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors">
+                <button title="Delete" aria-label={`Delete ${test.title}`} onClick={() => handleDelete(test.id)} className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors">
                   <Trash2 size={14} />
                 </button>
               </div>
             </div>
           ))}
         </div>
+      )}
+
+      {!loading && !loadError && filtered.length > visible && (
+        <button onClick={() => setVisible(v => v + PAGE_SIZE)} className="mx-auto block rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-white/10">
+          Show more ({filtered.length - visible} left)
+        </button>
       )}
     </div>
   );

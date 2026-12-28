@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Shield, KeyRound, Loader2, CheckCircle2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { KeyRound, Loader2, CheckCircle2 } from 'lucide-react';
 import type { ActivityLog } from '../types';
 import { fetchAdminLogs, fetch2faStatus, start2faSetup, verify2faSetup, disable2fa } from '../api';
+import LoadError from '../LoadError';
 
 const LOGIN_ACTIONS = ['login_success', 'login_failed', 'login_blocked_banned', 'login_blocked_bruteforce', 'login_2fa_pending', 'login_2fa_failed'];
 
@@ -110,37 +111,18 @@ export default function SecurityPage() {
   const [loading, setLoading] = useState(true);
   const [twoFaEnabled, setTwoFaEnabled] = useState<boolean | null>(null);
 
-  useEffect(() => {
-    fetchAdminLogs().then(setLogs).catch(() => {}).finally(() => setLoading(false));
-    fetch2faStatus().then(s => setTwoFaEnabled(s.enabled)).catch(() => setTwoFaEnabled(false));
+  const [loadError, setLoadError] = useState('');
+
+  const load = useCallback(() => {
+    fetchAdminLogs().then(setLogs).catch(e => setLoadError(e.message)).finally(() => setLoading(false));
+    // Left unknown on failure: "not enabled" would be a false statement.
+    fetch2faStatus().then(s => setTwoFaEnabled(s.enabled)).catch(e => setLoadError(e.message));
   }, []);
+  const retry = () => { setLoading(true); setLoadError(''); load(); };
+  useEffect(() => { load(); }, [load]);
 
   const loginHistory = logs.filter(l => LOGIN_ACTIONS.includes(l.action)).slice(0, 10);
   const otherActivity = logs.filter(l => !LOGIN_ACTIONS.includes(l.action)).slice(0, 10);
-  const bruteForceBlocked = logs.some(l => l.action === 'login_blocked_bruteforce');
-
-  // These reflect middleware actually wired in backend/index.js (helmet, cors,
-  // express-rate-limit), plus the now-real 2FA and brute-force state.
-  const securityChecks = [
-    { label: 'HTTPS Enabled', status: 'ok' as const },
-    { label: 'Rate Limiting Active', status: 'ok' as const, note: '100 req/min per IP globally; login capped at 20/15min, 2FA codes at 15/5min' },
-    { label: 'CORS Configured', status: 'ok' as const },
-    { label: 'Helmet.js Headers', status: 'ok' as const },
-    { label: 'Role-Gated Admin Routes', status: 'ok' as const },
-    twoFaEnabled === null
-      ? { label: 'Two-Factor Auth', status: 'ok' as const, note: 'Checking…' }
-      : twoFaEnabled
-        ? { label: 'Two-Factor Auth', status: 'ok' as const, note: 'Enabled for your account' }
-        : { label: 'Two-Factor Auth', status: 'warning' as const, note: 'Available below — not yet enabled for your account' },
-    {
-      label: 'Brute Force Protection', status: 'ok' as const,
-      note: bruteForceBlocked ? '5-attempt account lockout + IP rate limit — has blocked a real attempt' : '5-attempt account lockout (15min) + IP rate limit, both real',
-    },
-    { label: 'Audit Logging', status: 'ok' as const },
-    { label: 'Session Expiration', status: 'ok' as const, note: 'Supabase JWT, ~1h expiry' },
-  ];
-  const securityScore = Math.round(securityChecks.filter(c => c.status === 'ok').length / securityChecks.length * 100);
-
   return (
     <div className="p-6 space-y-6">
       <div>
@@ -148,47 +130,10 @@ export default function SecurityPage() {
         <p className="text-slate-400 text-sm mt-1">Monitor and manage platform security</p>
       </div>
 
-      {/* Score Banner */}
-      <div className={`border rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6 ${securityScore >= 90 ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-amber-500/10 border-amber-500/30'}`}>
-        <div className={`w-20 h-20 rounded-full border-4 flex items-center justify-center text-2xl font-black shrink-0 ${securityScore >= 90 ? 'border-emerald-500 text-emerald-400' : 'border-amber-500 text-amber-400'}`}>
-          {securityScore}
-        </div>
-        <div>
-          <h2 className={`text-xl font-black ${securityScore >= 90 ? 'text-emerald-400' : 'text-amber-400'}`}>
-            Security Score: {securityScore >= 90 ? 'Excellent' : 'Good — Room for Improvement'}
-          </h2>
-          <p className="text-slate-400 text-sm mt-1">
-            {securityChecks.filter(c => c.status === 'warning').length} issues require attention
-          </p>
-        </div>
-        <div className="ml-auto">
-          <Shield size={48} className={securityScore >= 90 ? 'text-emerald-400/30' : 'text-amber-400/30'} />
-        </div>
-      </div>
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="space-y-6">
-          {/* Security Checklist */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-            <h3 className="text-white font-bold mb-4">Security Checklist</h3>
-            <div className="space-y-2">
-              {securityChecks.map((check, i) => (
-                <div key={i} className="flex items-center gap-3 py-2.5 border-b border-white/5 last:border-0">
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${check.status === 'ok' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
-                    {check.status === 'ok' ? '✓' : '!'}
-                  </div>
-                  <div className="flex-1">
-                    <span className="text-sm text-slate-200">{check.label}</span>
-                    {check.note && <p className={`text-xs mt-0.5 ${check.status === 'ok' ? 'text-slate-500' : 'text-amber-400'}`}>{check.note}</p>}
-                  </div>
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${check.status === 'ok' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'}`}>
-                    {check.status === 'ok' ? 'Enabled' : 'Warning'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
           {twoFaEnabled !== null && <TwoFactorCard enabled={twoFaEnabled} onChange={setTwoFaEnabled} />}
         </div>
 
@@ -198,7 +143,7 @@ export default function SecurityPage() {
             <h3 className="text-white font-bold mb-4">Login History</h3>
             <div className="space-y-3 max-h-56 overflow-y-auto">
               {loading && <p className="text-sm text-slate-500">Loading…</p>}
-              {!loading && loginHistory.length === 0 && <p className="text-sm text-slate-500">No login events yet.</p>}
+              {!loading && !loadError && loginHistory.length === 0 && <p className="text-sm text-slate-500">No login events yet.</p>}
               {loginHistory.map(log => (
                 <div key={log.id} className="flex items-center gap-4 py-2.5 border-b border-white/5 last:border-0">
                   <div className={`w-2 h-2 rounded-full shrink-0 ${log.status === 'success' ? 'bg-emerald-400' : log.status === 'warning' ? 'bg-amber-400' : 'bg-rose-400'}`} />
@@ -221,7 +166,7 @@ export default function SecurityPage() {
           <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
             <h3 className="text-white font-bold mb-4">Recent Admin Activity</h3>
             <div className="space-y-2 max-h-56 overflow-y-auto">
-              {otherActivity.length === 0 && <p className="text-sm text-slate-500">No activity yet.</p>}
+              {!loading && !loadError && otherActivity.length === 0 && <p className="text-sm text-slate-500">No activity yet.</p>}
               {otherActivity.map(log => (
                 <div key={log.id} className="flex items-start gap-3 text-sm">
                   <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${log.status === 'success' ? 'bg-emerald-400' : log.status === 'warning' ? 'bg-amber-400' : 'bg-rose-400'}`} />

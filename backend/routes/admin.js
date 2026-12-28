@@ -1,4 +1,5 @@
 import express from 'express';
+import { fetchAll } from '../services/fetchAll.js';
 import { buildTestRow } from '../services/testInput.js';
 import { makeSlug } from '../generation/qualityGate.js';
 import { sha256 } from '../generation/embeddings.js';
@@ -60,16 +61,19 @@ router.get('/stats', async (req, res) => {
     const [
       { count: totalUsers },
       { count: totalTests },
-      { data: viewsRows },
-      { data: recentSessions },
-      { data: difficultyRows },
+      { data: viewsRows, error: viewsError },
+      { data: recentSessions, error: recentError },
+      { data: difficultyRows, error: difficultyError },
     ] = await Promise.all([
       supabase.from('users').select('*', { count: 'exact', head: true }),
       supabase.from('typing_test').select('*', { count: 'exact', head: true }),
-      supabase.from('typing_test').select('views'),
-      supabase.from('test_sessions').select('user_id, net_wpm, started_at').gte('started_at', fourteenDaysAgo.toISOString()),
-      supabase.from('typing_test').select('difficulty_level'),
+      fetchAll(() => supabase.from('typing_test').select('views').order('id')),
+      fetchAll(() => supabase.from('test_sessions').select('user_id, net_wpm, started_at').gte('started_at', fourteenDaysAgo.toISOString()).order('id')),
+      fetchAll(() => supabase.from('typing_test').select('difficulty_level').order('id')),
     ]);
+
+    const failed = viewsError || recentError || difficultyError;
+    if (failed) throw new Error(failed.message);
 
     const totalViews = (viewsRows || []).reduce((sum, r) => sum + (r.views || 0), 0);
     const sessions7d = (recentSessions || []).filter(s => new Date(s.started_at) >= sevenDaysAgo);
@@ -106,13 +110,15 @@ router.get('/stats', async (req, res) => {
 
 // GET /api/admin/users — real user list with aggregated test stats
 router.get('/users', async (req, res) => {
-  const { data: users, error } = await supabase
+  const { data: users, error } = await fetchAll(() => supabase
     .from('users')
     .select('id, email, name, role, created_at, is_banned')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .order('id'));
   if (error) return res.status(500).json({ error: error.message });
 
-  const { data: sessions } = await supabase.from('test_sessions').select('user_id, net_wpm, accuracy');
+  const { data: sessions, error: sessionsError } = await fetchAll(() => supabase.from('test_sessions').select('user_id, net_wpm, accuracy').order('id'));
+  if (sessionsError) return res.status(500).json({ error: sessionsError.message });
   const byUser = {};
   for (const s of sessions || []) {
     if (!s.user_id) continue;
@@ -139,8 +145,8 @@ router.get('/users', async (req, res) => {
 });
 
 // PATCH /api/admin/users/:id/ban — { is_banned: true|false }. Enforced at
-// login time (see /auth/login) — an already-active session stays valid
-// until its access token naturally expires (~1h).
+// login and at token refresh (see routes/auth.js), so an already-active
+// session ends when its access token expires (~1h).
 router.patch('/users/:id/ban', async (req, res) => {
   const { id } = req.params;
   const { is_banned } = req.body;
@@ -178,11 +184,11 @@ router.delete('/users/:id', async (req, res) => {
 
 // GET /api/admin/tests — full list (including unpublished), for admin management
 router.get('/tests', async (req, res) => {
-  const { data, error } = await supabase
+  const { data, error } = await fetchAll(() => supabase
     .from('typing_test')
     .select('id, title, slug, excerpt, difficulty_level, word_count, category, views, is_published, is_featured, created_at')
     .order('created_at', { ascending: false })
-    .limit(200);
+    .order('id'));
   if (error) return res.status(500).json({ error: error.message });
   res.json(data);
 });
@@ -262,7 +268,7 @@ router.delete('/tests/:id', async (req, res) => {
 // GET /api/admin/categories — real distinct categories + test counts
 // (there's no dedicated categories table; this derives from typing_test.category)
 router.get('/categories', async (req, res) => {
-  const { data, error } = await supabase.from('typing_test').select('category');
+  const { data, error } = await fetchAll(() => supabase.from('typing_test').select('category').order('id'));
   if (error) return res.status(500).json({ error: error.message });
 
   const counts = {};
@@ -286,11 +292,12 @@ router.get('/analytics', async (req, res) => {
   try {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000);
 
-    const [{ data: sessions }, { count: newUsers30d }] = await Promise.all([
-      supabase.from('test_sessions').select('started_at, duration, net_wpm, accuracy, mode').gte('started_at', thirtyDaysAgo.toISOString()),
+    const [{ data: sessions, error: sessionsError }, { count: newUsers30d }] = await Promise.all([
+      fetchAll(() => supabase.from('test_sessions').select('started_at, duration, net_wpm, accuracy, mode').gte('started_at', thirtyDaysAgo.toISOString()).order('id')),
       supabase.from('users').select('*', { count: 'exact', head: true }).gte('created_at', thirtyDaysAgo.toISOString()),
     ]);
 
+    if (sessionsError) throw new Error(sessionsError.message);
     const rows = sessions || [];
     const totalSessions = rows.length;
     // A couple of historical rows have duration values in the billions (looks
@@ -377,11 +384,11 @@ router.put('/settings', async (req, res) => {
 
 // ─── SEO (real per-test data — no separate "pages" table exists) ──────────
 router.get('/seo', async (req, res) => {
-  const { data, error } = await supabase
+  const { data, error } = await fetchAll(() => supabase
     .from('typing_test')
     .select('id, title, slug, seo_title, seo_description, views, is_published, created_at')
     .order('created_at', { ascending: false })
-    .limit(100);
+    .order('id'));
   if (error) return res.status(500).json({ error: error.message });
 
   res.json(data.map(t => {
@@ -405,26 +412,6 @@ router.patch('/tests/:id/seo', async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
   logActivity({ action: 'test_seo_updated', entity: 'typing_test', actor_email: req.adminUser.email, ip: req.ip, meta: { id: req.params.id } });
   res.json(data);
-});
-
-// GET /api/admin/seo/sitemap — freshly generated sitemap XML for review/download
-// (this does NOT write to the live frontend/public/sitemap.xml — that's a
-// separate static-site deploy; this is a preview of what it should contain)
-router.get('/seo/sitemap', async (req, res) => {
-  const { data, error } = await supabase.from('typing_test').select('slug, updated_at').eq('is_published', true);
-  if (error) return res.status(500).json({ error: error.message });
-
-  const urls = [
-    { loc: 'https://fasttypinglab.com/', lastmod: null },
-    { loc: 'https://fasttypinglab.com/tests', lastmod: null },
-    ...data.map(t => ({ loc: `https://fasttypinglab.com/tests/${t.slug}`, lastmod: t.updated_at })),
-  ];
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u =>
-    `  <url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod.slice(0, 10)}</lastmod>` : ''}</url>`
-  ).join('\n')}\n</urlset>`;
-
-  res.setHeader('Content-Type', 'application/xml');
-  res.send(xml);
 });
 
 // GET /api/admin/generation-log — AI test-generation run history (success/

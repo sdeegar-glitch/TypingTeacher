@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Cpu, Loader2, CheckCircle, XCircle, Languages, Type } from 'lucide-react';
-import { triggerGeneration, fetchGenerationLog, type GenerationSlot, type GenerationLogEntry } from '../api';
+import { triggerGeneration, fetchGenerationLog, FULL_BATCH_CONFIRM, type GenerationSlot, type GenerationLogEntry } from '../api';
+import LoadError from '../LoadError';
 
 const SLOTS: { slot: GenerationSlot; label: string; icon: typeof Type }[] = [
   { slot: 'en', label: 'English', icon: Type },
@@ -21,9 +22,12 @@ export default function AIGeneratorPage() {
   const [triggering, setTriggering] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [logError, setLogError] = useState('');
 
   const loadLogs = () => {
-    fetchGenerationLog().then(({ logs, summary }) => { setLogs(logs); setSummary(summary); }).catch(() => {});
+    fetchGenerationLog()
+      .then(({ logs, summary }) => { setLogs(logs); setSummary(summary); setLogError(''); })
+      .catch(e => setLogError(e.message));
   };
 
   useEffect(() => {
@@ -33,6 +37,7 @@ export default function AIGeneratorPage() {
   }, []);
 
   const trigger = async (slot?: GenerationSlot) => {
+    if (!confirm(slot ? 'Generate 1 test now? It is published on the site and posted to Telegram.' : FULL_BATCH_CONFIRM)) return;
     setTriggering(slot || 'full');
     setError(''); setMessage('');
     try {
@@ -54,7 +59,7 @@ export default function AIGeneratorPage() {
         </div>
         <div>
           <h1 className="text-2xl font-black text-white">AI Test Generator</h1>
-          <p className="text-slate-400 text-sm">Gemini 2.0 Flash · Google Search grounding + Wikipedia fallback · auto dedup &amp; quality gate</p>
+          <p className="text-slate-400 text-sm">Gemini Search + Wikipedia sources · Groq rewrite · auto dedup &amp; quality gate</p>
         </div>
       </div>
 
@@ -64,7 +69,7 @@ export default function AIGeneratorPage() {
             <h3 className="text-white font-bold">Trigger Generation</h3>
             <p className="text-xs text-slate-500">
               Each slot picks a random topic from the category pool, sources factual material, rewrites it into a
-              unique 600–1500 word passage, runs it through the quality gate and duplicate check, then publishes it
+              unique 1000–1800 word passage, runs it through the quality gate and duplicate check, then publishes it
               automatically — there's no manual topic input or preview/edit step in this pipeline.
             </p>
 
@@ -106,7 +111,8 @@ export default function AIGeneratorPage() {
           <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
             <h3 className="text-white font-bold mb-4">Generation Log</h3>
             <div className="space-y-2 max-h-[28rem] overflow-y-auto">
-              {logs.length === 0 && <p className="text-sm text-slate-500">No generation runs yet.</p>}
+              {logError && <LoadError message={logError} onRetry={loadLogs} />}
+              {!logError && logs.length === 0 && <p className="text-sm text-slate-500">No generation runs yet.</p>}
               {logs.map(log => (
                 <div key={log.id} className="flex items-start gap-3 py-2.5 border-b border-white/5 last:border-0">
                   <span className={`mt-0.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${STATUS_STYLE[log.status] || 'bg-white/10 text-slate-300'}`}>
@@ -150,23 +156,19 @@ export default function AIGeneratorPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Word count</span>
-                <span className="text-white font-semibold">600–1500</span>
+                <span className="text-white font-semibold">1000–1800</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Difficulty mix</span>
-                <span className="text-white font-semibold">40% easy / 40% med / 20% hard</span>
+                <span className="text-slate-400">Per section, daily</span>
+                <span className="text-white font-semibold">1 easy / 2 medium / 1 hard</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Dedup</span>
-                <span className="text-white font-semibold">SHA256 + cosine similarity &lt;20%</span>
+                <span className="text-white font-semibold">Exact copy + ≥90% similar (14 days)</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Source</span>
                 <span className="text-white font-semibold text-right">Gemini Search + Wikipedia</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Status</span>
-                <span className="text-emerald-400 font-semibold flex items-center gap-1"><span className="w-1.5 h-1.5 bg-emerald-400 rounded-full inline-block animate-pulse" /> Active</span>
               </div>
             </div>
           </div>

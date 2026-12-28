@@ -1,6 +1,6 @@
 import express from 'express';
 import { supabase } from '../supabaseClient.js';
-import { fetchAndGenerateTests, postDailyLeaderboard } from '../cronService.js';
+import { fetchAndGenerateTests, isGenerationRunning, postDailyLeaderboard } from '../cronService.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { logActivity } from '../activityLog.js';
 import { postTestToTelegram, postPollToTelegram } from '../services/telegram.js';
@@ -147,6 +147,9 @@ router.post('/generate', requireAdmin, async (req, res) => {
     const { slot, count, difficulty } = req.body || {};
     if (difficulty && !['easy', 'medium', 'hard'].includes(difficulty)) {
       return res.status(400).json({ error: 'difficulty must be easy, medium or hard.' });
+    }
+    if (isGenerationRunning()) {
+      return res.status(409).json({ error: 'A generation run is already in progress. Check the AI Generator log before starting another.' });
     }
     const options = slot ? { slot, count, difficulty } : {};
     // Non-blocking background generation

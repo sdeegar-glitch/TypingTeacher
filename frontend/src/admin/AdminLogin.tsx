@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Lock, Mail, Eye, EyeOff, Loader2, Shield, KeyRound } from 'lucide-react';
 import { submit2faLogin } from './api';
+import { storeSession } from './session';
+import TurnstileWidget from '../components/TurnstileWidget';
 
 const API = import.meta.env.VITE_API_URL || 'https://api.fasttypinglab.com';
 
@@ -17,14 +19,18 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
   const [pendingToken, setPendingToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  // A Turnstile token is single-use, so every attempt gets a fresh widget.
+  const [attempt, setAttempt] = useState(0);
+  const turnstileRequired = !!import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
-  const finishLogin = async (accessToken: string) => {
+  const finishLogin = async (accessToken: string, refreshToken?: string) => {
     const meRes = await fetch(`${API}/api/admin/me`, { headers: { Authorization: `Bearer ${accessToken}` } });
     if (!meRes.ok) {
       setError(meRes.status === 403 ? 'This account does not have admin access.' : 'Could not verify admin access.');
       return;
     }
-    localStorage.setItem('adminToken', accessToken);
+    storeSession(accessToken, refreshToken);
     onLogin();
   };
 
@@ -36,7 +42,7 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
       const loginRes = await fetch(`${API}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: email.trim(), password, turnstileToken }),
       });
       const loginData = await loginRes.json();
       if (!loginRes.ok) {
@@ -48,11 +54,13 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
         setStep('2fa');
         return;
       }
-      await finishLogin(loginData.accessToken);
+      await finishLogin(loginData.accessToken, loginData.refreshToken);
     } catch {
       setError('Could not reach the server. Please try again.');
     } finally {
       setLoading(false);
+      setTurnstileToken(null);
+      setAttempt(a => a + 1);
     }
   };
 
@@ -61,8 +69,8 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
     setError('');
     setLoading(true);
     try {
-      const { accessToken } = await submit2faLogin(pendingToken, code);
-      await finishLogin(accessToken);
+      const { accessToken, refreshToken } = await submit2faLogin(pendingToken, code);
+      await finishLogin(accessToken, refreshToken);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid code.');
     } finally {
@@ -119,7 +127,9 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
 
               {error && <p className="text-rose-400 text-xs bg-rose-950/40 border border-rose-800/40 px-3 py-2 rounded-md">{error}</p>}
 
-              <button type="submit" disabled={loading} className="w-full bg-primary-600 hover:bg-primary-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-md transition-colors flex items-center justify-center gap-2 text-sm shadow-sm">
+              <TurnstileWidget resetKey={attempt} onToken={setTurnstileToken} />
+
+              <button type="submit" disabled={loading || (turnstileRequired && !turnstileToken)} className="w-full bg-primary-600 hover:bg-primary-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-md transition-colors flex items-center justify-center gap-2 text-sm shadow-sm">
                 {loading ? <><Loader2 size={16} className="animate-spin" /> Authenticating...</> : 'Continue to Dashboard →'}
               </button>
             </form>

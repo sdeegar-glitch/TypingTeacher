@@ -1,7 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Search, FileText, Link as LinkIcon, Download } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Search, FileText, Link as LinkIcon } from 'lucide-react';
+import LoadError from '../LoadError';
 import type { SeoTest } from '../types';
-import { fetchAdminSeo, updateTestSeo, fetchSitemapPreview } from '../api';
+import { fetchAdminSeo, updateTestSeo } from '../api';
+
+const PAGE_SIZE = 50;
+
+// Same weighting as GET /api/admin/seo, so a saved row shows its new score at once.
+function seoScore(t: SeoTest) {
+  const title = (t.seo_title || t.title || '').length;
+  const desc = (t.seo_description || '').length;
+  return 40 + (title > 0 && title <= 60 ? 30 : title > 60 ? 10 : 0) + (desc >= 70 && desc <= 160 ? 30 : desc > 0 ? 10 : 0);
+}
 
 function ScoreRing({ score }: { score: number }) {
   const color = score >= 85 ? 'text-emerald-400' : score >= 65 ? 'text-amber-400' : 'text-rose-400';
@@ -20,52 +30,45 @@ export default function SEOPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ seo_title: string; seo_description: string }>({ seo_title: '', seo_description: '' });
   const [saving, setSaving] = useState(false);
-  const [sitemapXml, setSitemapXml] = useState('');
-  const [loadingSitemap, setLoadingSitemap] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [visible, setVisible] = useState(PAGE_SIZE);
 
-  useEffect(() => {
-    fetchAdminSeo().then(setTests).catch(() => {}).finally(() => setLoading(false));
+  const load = useCallback(() => {
+    fetchAdminSeo().then(setTests).catch(e => setLoadError(e.message)).finally(() => setLoading(false));
   }, []);
+  const retry = () => { setLoading(true); setLoadError(''); load(); };
+  useEffect(() => { load(); }, [load]);
 
   const filtered = tests.filter(t => !search || t.title.toLowerCase().includes(search.toLowerCase()));
 
   const startEdit = (t: SeoTest) => {
     setEditing(t.id);
+    setSaveError('');
     setDraft({ seo_title: t.seo_title || '', seo_description: t.seo_description || '' });
   };
 
   const saveEdit = async (id: string) => {
     setSaving(true);
-    const ok = await updateTestSeo(id, draft);
-    if (ok) setTests(prev => prev.map(t => t.id === id ? { ...t, ...draft } : t));
-    setSaving(false);
-    if (ok) setEditing(null);
-  };
-
-  const loadSitemap = async () => {
-    setLoadingSitemap(true);
+    setSaveError('');
     try {
-      setSitemapXml(await fetchSitemapPreview());
-    } catch {
-      setSitemapXml('Failed to load sitemap preview.');
+      await updateTestSeo(id, draft);
+      setTests(prev => prev.map(t => t.id === id ? { ...t, ...draft, score: seoScore({ ...t, ...draft }) } : t));
+      setEditing(null);
+    } catch (err) {
+      setSaveError((err as Error).message);
     }
-    setLoadingSitemap(false);
-  };
-
-  const downloadSitemap = () => {
-    const blob = new Blob([sitemapXml], { type: 'application/xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'sitemap.xml'; a.click();
-    URL.revokeObjectURL(url);
+    setSaving(false);
   };
 
   return (
     <div className="p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-black text-white">SEO Manager</h1>
-        <p className="text-slate-400 text-sm mt-1">Real per-test SEO data from {tests.length} typing tests</p>
+        <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : loadError ? 'Unavailable' : `Real per-test SEO data from ${tests.length} typing tests`}</p>
       </div>
+
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
 
       {/* Test SEO Table */}
       <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
@@ -76,13 +79,13 @@ export default function SEOPage() {
           </div>
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search tests..." className="pl-8 pr-4 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-indigo-500/50" />
+            <input value={search} onChange={e => { setSearch(e.target.value); setVisible(PAGE_SIZE); }} placeholder="Search tests..." className="pl-8 pr-4 py-1.5 bg-white/5 border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-indigo-500/50" />
           </div>
         </div>
         <div className="divide-y divide-white/5 max-h-[480px] overflow-y-auto">
           {loading && <p className="px-5 py-6 text-sm text-slate-500">Loading…</p>}
-          {!loading && filtered.length === 0 && <p className="px-5 py-6 text-sm text-slate-500">No tests found.</p>}
-          {filtered.map(t => (
+          {!loading && !loadError && filtered.length === 0 && <p className="px-5 py-6 text-sm text-slate-500">No tests found.</p>}
+          {filtered.slice(0, visible).map(t => (
             <div key={t.id}>
               <div className="px-5 py-4 flex items-center gap-4">
                 <ScoreRing score={t.score} />
@@ -121,39 +124,22 @@ export default function SEOPage() {
                   <button onClick={() => saveEdit(t.id)} disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors">
                     {saving ? 'Saving…' : 'Save Changes'}
                   </button>
+                  {saveError && <p role="alert" className="text-xs text-rose-400">Save failed: {saveError}</p>}
                 </div>
               )}
             </div>
           ))}
+          {filtered.length > visible && (
+            <button onClick={() => setVisible(v => v + PAGE_SIZE)} className="w-full px-5 py-3 text-xs font-semibold text-slate-300 hover:bg-white/5">
+              Show more ({filtered.length - visible} left)
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Sitemap */}
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <LinkIcon size={16} className="text-indigo-400" />
-          <h3 className="text-white font-bold">Sitemap Preview</h3>
-        </div>
-        <p className="text-xs text-slate-400">
-          Generates a fresh sitemap from all published tests. This previews what the file should contain — it doesn't auto-publish to the live site, since sitemap.xml ships as a static file with the frontend build.
-        </p>
-        <div className="flex gap-2">
-          <button onClick={loadSitemap} disabled={loadingSitemap} className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors">
-            {loadingSitemap ? 'Generating…' : 'Generate Preview'}
-          </button>
-          {sitemapXml && (
-            <button onClick={downloadSitemap} className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 text-sm font-semibold px-4 py-2 rounded-xl transition-colors">
-              <Download size={14} /> Download
-            </button>
-          )}
-          <a href="https://fasttypinglab.com/sitemap.xml" target="_blank" rel="noreferrer" className="bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 text-sm font-semibold px-4 py-2 rounded-xl transition-colors">
-            View Live
-          </a>
-        </div>
-        {sitemapXml && (
-          <textarea readOnly rows={8} value={sitemapXml} className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-xs text-emerald-400 font-mono resize-none" />
-        )}
-      </div>
+      <a href="https://fasttypinglab.com/sitemap.xml" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-300 hover:underline">
+        <LinkIcon size={14} /> View live sitemap
+      </a>
     </div>
   );
 }

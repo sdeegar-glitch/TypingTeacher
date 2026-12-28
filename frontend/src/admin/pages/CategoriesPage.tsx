@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import LoadError from '../LoadError';
 import { Tag, Info } from 'lucide-react';
 import type { Category } from '../types';
 import { fetchAdminCategories } from '../api';
@@ -19,16 +20,20 @@ export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchAdminCategories().then(setCategories).catch(() => {}).finally(() => setLoading(false));
+  const [error, setError] = useState('');
+
+  const load = useCallback(() => {
+    fetchAdminCategories().then(setCategories).catch(e => setError(e.message)).finally(() => setLoading(false));
   }, []);
+  const retry = () => { setLoading(true); setError(''); load(); };
+  useEffect(() => { load(); }, [load]);
 
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-black text-white">Categories</h1>
-          <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : `${categories.length} categories found in typing tests`}</p>
+          <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : error ? 'Unavailable' : `${categories.length} categories found in typing tests`}</p>
         </div>
       </div>
 
@@ -41,6 +46,8 @@ export default function CategoriesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {[...Array(6)].map((_, i) => <div key={i} className="h-32 rounded-2xl bg-white/5 animate-pulse" />)}
         </div>
+      ) : error ? (
+        <LoadError message={error} onRetry={retry} />
       ) : categories.length === 0 ? (
         <div className="text-center py-24 text-slate-500">
           <div className="text-5xl mb-4">🏷️</div>

@@ -16,11 +16,11 @@ export async function requireAdmin(req, res, next) {
 
   const { data: profile, error: profileErr } = await supabase
     .from('users')
-    .select('id, email, name, role, totp_enabled')
+    .select('id, email, name, role, totp_enabled, is_banned')
     .eq('id', userData.user.id)
     .single();
 
-  if (profileErr || !profile || profile.role !== 'admin') {
+  if (profileErr || !profile || profile.role !== 'admin' || profile.is_banned) {
     return res.status(403).json({ error: 'Admin access required' });
   }
 

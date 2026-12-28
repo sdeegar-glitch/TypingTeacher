@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import LoadError from '../LoadError';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import type { AdminAnalytics } from '../types';
 import { fetchAdminAnalytics } from '../api';
@@ -22,15 +23,21 @@ function ChartCard({ title, subtitle, children }: { title: string; subtitle?: st
 export default function AnalyticsPage() {
   const [data, setData] = useState<AdminAnalytics | null>(null);
 
-  useEffect(() => {
-    fetchAdminAnalytics().then(setData).catch(() => {});
+  const [error, setError] = useState('');
+
+  const load = useCallback(() => {
+    fetchAdminAnalytics().then(setData).catch(e => setError(e.message));
   }, []);
+  const retry = () => { setError(''); load(); };
+  useEffect(() => { load(); }, [load]);
 
   if (!data) return (
     <div className="p-8">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {[...Array(4)].map((_, i) => <div key={i} className="h-24 rounded-2xl bg-white/5 animate-pulse" />)}
-      </div>
+      {error ? <LoadError message={error} onRetry={retry} /> : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-24 rounded-2xl bg-white/5 animate-pulse" />)}
+        </div>
+      )}
     </div>
   );
 

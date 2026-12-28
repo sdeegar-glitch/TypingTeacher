@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import LoadError from '../LoadError';
 import { ClipboardList, Download } from 'lucide-react';
 import type { ActivityLog } from '../types';
 import { fetchAdminLogs } from '../api';
@@ -14,13 +15,17 @@ export default function LogsPage() {
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchAdminLogs().then(setLogs).catch(() => {}).finally(() => setLoading(false));
+  const [error, setError] = useState('');
+
+  const load = useCallback(() => {
+    fetchAdminLogs().then(setLogs).catch(e => setError(e.message)).finally(() => setLoading(false));
   }, []);
+  const retry = () => { setLoading(true); setError(''); load(); };
+  useEffect(() => { load(); }, [load]);
 
   const exportCsv = () => {
     const header = 'Timestamp,Action,Entity,Actor,IP,Status\n';
-    const rows = logs.map(l => [l.created_at, l.action, l.entity || '', l.actor_email || '', l.ip || '', l.status].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const rows = logs.map(l => [l.created_at, l.action, l.entity || '', l.actor_email || '', l.ip || '', l.status].map(v => `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([header + rows], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -57,7 +62,8 @@ export default function LogsPage() {
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">Loading…</td></tr>}
-              {!loading && logs.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">No activity recorded yet.</td></tr>}
+              {error && <tr><td colSpan={6} className="px-4 py-4"><LoadError message={error} onRetry={retry} /></td></tr>}
+              {!loading && !error && logs.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">No activity recorded yet.</td></tr>}
               {logs.map(log => (
                 <tr key={log.id} className="hover:bg-white/3 transition-colors">
                   <td className="px-4 py-3 text-xs text-slate-400 font-mono whitespace-nowrap">

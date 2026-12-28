@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Bell, User } from 'lucide-react';
 import type { SidebarPage, ActivityLog } from './types';
-import { fetchAdminLogs } from './api';
+import { fetchAdminLogs, fetchOverview } from './api';
+import { adminFetch, getAdminToken, clearSession, SESSION_ENDED_EVENT } from './session';
+import LoadError from './LoadError';
 import AdminSidebar from './Sidebar';
 import AdminLogin from './AdminLogin';
 import OverviewPage from './pages/OverviewPage';
@@ -43,10 +45,13 @@ function relativeTime(iso: string) {
 function NotificationsPanel() {
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    fetchAdminLogs().then(all => setLogs(all.slice(0, 15))).catch(() => {}).finally(() => setLoading(false));
+  const load = useCallback(() => {
+    fetchAdminLogs().then(all => setLogs(all.slice(0, 15))).catch(e => setError(e.message)).finally(() => setLoading(false));
   }, []);
+  const retry = () => { setLoading(true); setError(''); load(); };
+  useEffect(() => { load(); }, [load]);
 
   const typeFor = (status: string) => status === 'success' ? 'info' : status === 'warning' ? 'warning' : 'error';
 
@@ -54,10 +59,11 @@ function NotificationsPanel() {
     <div className="p-6 space-y-6">
       <div>
         <h1 className="text-2xl font-black text-white">Notifications</h1>
-        <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : `${logs.length} recent events`}</p>
+        <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : error ? 'Unavailable' : `${logs.length} recent events`}</p>
       </div>
+      {error && <LoadError message={error} onRetry={retry} />}
       <div className="space-y-3">
-        {!loading && logs.length === 0 && <p className="text-sm text-slate-500">No activity recorded yet.</p>}
+        {!loading && !error && logs.length === 0 && <p className="text-sm text-slate-500">No activity recorded yet.</p>}
         {logs.map(log => {
           const type = typeFor(log.status);
           return (
@@ -77,7 +83,7 @@ function NotificationsPanel() {
 
 const API = import.meta.env.VITE_API_URL || 'https://api.fasttypinglab.com';
 
-type SessionState = 'checking' | 'loggedOut' | 'loggedIn';
+type SessionState = 'checking' | 'loggedOut' | 'loggedIn' | 'unreachable';
 
 export default function AdminDashboard() {
   const [session, setSession] = useState<SessionState>('checking');
@@ -87,36 +93,55 @@ export default function AdminDashboard() {
   const [recentLogCount, setRecentLogCount] = useState<number | undefined>(undefined);
 
   const verifySession = () => {
-    const token = localStorage.getItem('adminToken');
-    if (!token) { setSession('loggedOut'); return; }
-    fetch(`${API}/api/admin/me`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(res => res.ok ? res.json() : Promise.reject())
-      .then(me => { setAdminUser(me); setSession('loggedIn'); })
-      .catch(() => { localStorage.removeItem('adminToken'); setSession('loggedOut'); });
+    if (!getAdminToken()) { setSession('loggedOut'); return; }
+    setSession('checking');
+    adminFetch('/api/admin/me')
+      .then(async res => {
+        if (res.ok) { setAdminUser(await res.json()); setSession('loggedIn'); }
+        else if (res.status === 401 || res.status === 403) { clearSession(); setSession('loggedOut'); }
+        else setSession('unreachable');
+      })
+      // A network blip must not throw away a good session.
+      .catch(() => setSession('unreachable'));
   };
 
   useEffect(() => { verifySession(); }, []);
 
   useEffect(() => {
+    const ended = () => { setAdminUser(null); setSession('loggedOut'); };
+    window.addEventListener(SESSION_ENDED_EVENT, ended);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, ended);
+  }, []);
+
+  useEffect(() => {
     if (session !== 'loggedIn') return;
-    const token = localStorage.getItem('adminToken');
-    const headers = { Authorization: `Bearer ${token}` };
-    fetch(`${API}/api/admin/stats`, { headers }).then(r => r.ok ? r.json() : null).then(j => j && setUserCount(j.stats?.totalUsers)).catch(() => {});
-    fetch(`${API}/api/admin/logs`, { headers }).then(r => r.ok ? r.json() : null).then(logs => {
-      if (!Array.isArray(logs)) return;
+    // Sidebar badges only: they stay hidden if these fail.
+    fetchOverview().then(j => setUserCount(j.stats?.totalUsers)).catch(() => {});
+    fetchAdminLogs().then(logs => {
       const dayAgo = Date.now() - 86400000;
       setRecentLogCount(logs.filter((l: { created_at: string }) => new Date(l.created_at).getTime() >= dayAgo).length);
     }).catch(() => {});
   }, [session]);
 
   const logout = () => {
-    localStorage.removeItem('adminToken');
+    // Revoke on the server too: the stored refresh token outlives this tab.
+    const token = getAdminToken();
+    if (token) fetch(`${API}/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    clearSession();
     setAdminUser(null);
     setSession('loggedOut');
   };
 
   if (session === 'checking') {
     return <div className="min-h-screen bg-[#0a0b0f]" />;
+  }
+
+  if (session === 'unreachable') {
+    return (
+      <div className="min-h-screen bg-[#0a0b0f] p-6">
+        <LoadError message="the server did not respond." onRetry={verifySession} />
+      </div>
+    );
   }
 
   if (session === 'loggedOut') {

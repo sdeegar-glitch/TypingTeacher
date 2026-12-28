@@ -3,11 +3,13 @@ import { generateEnglishTest } from './generation/englishGenerator.js';
 import { generateHindiTest } from './generation/hindiGenerator.js';
 import { supabase } from './supabaseClient.js';
 import { seedRecentTopics } from './generation/topicPool.js';
-import { postTestToTelegram, postLeaderboardToTelegram, postPollToTelegram, postLiveTestAnnouncement, postTopReferrersToTelegram, postSeoAuditToTelegram } from './services/telegram.js';
+import { postTestToTelegram, postLeaderboardToTelegram, postPollToTelegram, postLiveTestAnnouncement, postTopReferrersToTelegram, postSeoAuditToTelegram, postAdminAlert } from './services/telegram.js';
+import { retryMissing, shortfallMessage } from './services/batch.js';
 import { runWeeklyAudit } from './services/seoAuditor.js';
 
 // Guard against overlapping runs
 let isRunning = false;
+export const isGenerationRunning = () => isRunning;
 
 const SLOTS_PER_DAY = {
   en: 4,
@@ -109,11 +111,18 @@ export async function fetchAndGenerateTests(options = {}) {
     return { skipped: true };
   }
   isRunning = true;
+  try {
+    return await runBatch(options);
+  } finally {
+    isRunning = false;
+  }
+}
+
+async function runBatch(options) {
   console.log('\n========== [CronService] Batch Generation Started ==========');
 
   if (!process.env.GEMINI_API_KEY) {
     console.error('[CronService] GEMINI_API_KEY missing. Aborting.');
-    isRunning = false;
     return { error: 'GEMINI_API_KEY missing' };
   }
 
@@ -123,8 +132,17 @@ export async function fetchAndGenerateTests(options = {}) {
     ? [{ slot: options.slot, count: options.count || 1 }]
     : Object.entries(SLOTS_PER_DAY).map(([slot, count]) => ({ slot, count }));
 
-  const results = [];
+  let results = [];
   let isFirst = true;
+  const pause = () => new Promise(r => setTimeout(r, 30000));
+
+  // One generation, posted to Telegram if it published.
+  const generate = async (slot, targetDifficulty) => {
+    const result = await runSlot(slot, targetDifficulty);
+    console.log(`  ${result.status === 'success' ? '✅' : '⚠️'} ${slot}: ${result.status}${result.error ? ' — ' + result.error : ''}`);
+    if (result.status === 'success') await postTestToTelegram(result);
+    return result;
+  };
 
   for (const { slot, count } of plan) {
     // An explicit difficulty (manual admin trigger) always wins; otherwise
@@ -135,27 +153,30 @@ export async function fetchAndGenerateTests(options = {}) {
     for (let i = 0; i < count; i++) {
       if (!isFirst) {
         console.log('  Waiting 30s before next test (rate-limit friendly)...');
-        await new Promise(r => setTimeout(r, 30000));
+        await pause();
       }
       isFirst = false;
 
       const targetDifficulty = difficulties[i] || 'medium';
       console.log(`\n  → Generating slot "${slot}" (${i + 1}/${count}), difficulty "${targetDifficulty}"`);
       try {
-        const result = await runSlot(slot, targetDifficulty);
-        results.push({ slot, ...result });
-        console.log(`  ${result.status === 'success' ? '✅' : '⚠️'} ${slot}: ${result.status}${result.error ? ' — ' + result.error : ''}`);
-        if (result.status === 'success') await postTestToTelegram(result);
+        results.push({ slot, difficulty: targetDifficulty, ...(await generate(slot, targetDifficulty)) });
       } catch (err) {
         console.error(`  ❌ ${slot} threw unexpectedly:`, err.message);
-        results.push({ slot, status: 'failed', error: err.message });
+        // A timed-out generation may still finish and publish on its own (see
+        // runSlot), so retrying it could publish a second copy.
+        results.push({ slot, difficulty: targetDifficulty, status: 'failed', error: err.message, timedOut: /timed out/.test(err.message) });
       }
     }
   }
 
+  const retried = await retryMissing(results.filter(r => !r.timedOut), generate, pause);
+  results = [...retried, ...results.filter(r => r.timedOut)];
+  const warning = shortfallMessage(results);
+  if (warning) await postAdminAlert(warning);
+
   const successCount = results.filter(r => r.status === 'success').length;
   console.log(`========== [CronService] Done — ${successCount}/${results.length} tests saved ==========\n`);
-  isRunning = false;
   return { results, successCount, total: results.length };
 }
 
@@ -231,18 +252,22 @@ function istIsoWeekKey(d) {
 
 // ─── CRON JOBS ────────────────────────────────────────────────────────────────
 export const initCronJobs = () => {
+  // The expressions below are written in UTC. Without this node-cron reads them
+  // in the server's local time, and the VPS is not on UTC.
+  const schedule = (expression, job) => cron.schedule(expression, job, { timezone: 'Etc/UTC' });
+
   // Production: once daily at 3:00 AM IST (= 21:30 UTC previous day), generates
   // the full 12-test batch (4 English + 4 Hindi/Mangal-Inscript + 4 Hindi/Kruti-Dev).
   // ⚠️  To test manually, call fetchAndGenerateTests() directly, or POST
   // /api/tests/generate with an optional { slot, count } body for a single slot.
-  cron.schedule('30 21 * * *', () => {
+  schedule('30 21 * * *', () => {
     fetchAndGenerateTests();
   });
   console.log('[CronService] Scheduled: daily at 3:00 AM IST — 12 tests (4 EN + 4 HI/Mangal + 4 HI/KrutiDev).');
 
   // Daily leaderboard to Telegram — every day 9:00 AM IST (= 03:30 UTC),
   // ranking the previous day's top typists. Marks app_settings on success.
-  cron.schedule('30 3 * * *', async () => {
+  schedule('30 3 * * *', async () => {
     const result = await postDailyLeaderboard();
     if (result?.ok || result?.skipped === 'no-data') await setMarker(LEADERBOARD_MARKER_KEY, istDateKey(istNow()));
   });
@@ -251,11 +276,11 @@ export const initCronJobs = () => {
   // Weekly Live Test — one-hour reminder (Sunday 6:00 PM IST = 12:30 UTC) and
   // the go-live post (Sunday 7:00 PM IST = 13:30 UTC), matching the schedule
   // the /live-test page derives from the date.
-  cron.schedule('30 12 * * 0', async () => {
+  schedule('30 12 * * 0', async () => {
     const r = await postLiveTestAnnouncement('soon');
     if (r?.ok) await setMarker(LIVE_TEST_MARKER_KEY + ':soon', istIsoWeekKey(istNow()));
   });
-  cron.schedule('30 13 * * 0', async () => {
+  schedule('30 13 * * 0', async () => {
     const r = await postLiveTestAnnouncement('live');
     if (r?.ok) await setMarker(LIVE_TEST_MARKER_KEY + ':live', istIsoWeekKey(istNow()));
   });
@@ -264,7 +289,7 @@ export const initCronJobs = () => {
   // Monthly top-referrer shout-out — 1st of the month, 7:00 PM IST (= 13:30 UTC).
   // "no-referrers" also marks the month: there was nothing to post, and retrying
   // every request until someone refers would just hammer the database.
-  cron.schedule('30 13 1 * *', async () => {
+  schedule('30 13 1 * *', async () => {
     const result = await postTopReferrersToTelegram();
     if (result?.ok || result?.skipped === 'no-referrers') {
       await setMarker(REFERRERS_MARKER_KEY, istDateKey(istNow()).slice(0, 7));
@@ -275,7 +300,7 @@ export const initCronJobs = () => {
   // Engagement poll to Telegram — Wednesday 7:00 PM IST (= 13:30 UTC). Rotates
   // through a pool of questions so the group stays active mid-week. Marks
   // app_settings on success for the same reason as the leaderboard above.
-  cron.schedule('30 13 * * 3', async () => {
+  schedule('30 13 * * 3', async () => {
     const result = await postPollToTelegram();
     if (result?.ok) await setMarker(POLL_MARKER_KEY, istIsoWeekKey(istNow()));
   });
@@ -288,7 +313,7 @@ export const initCronJobs = () => {
   // seoAuditor.js for why — Gemini API quota, not the Gemini Pro consumer
   // subscription, governs this). Never throws: a failed audit just logs and
   // skips this week rather than taking down the other scheduled jobs.
-  cron.schedule('30 2 * * 0', async () => {
+  schedule('30 2 * * 0', async () => {
     try {
       const report = await runWeeklyAudit();
       await postSeoAuditToTelegram(report);

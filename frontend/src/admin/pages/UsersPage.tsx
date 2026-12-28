@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect, Fragment } from 'react';
+import { useState, useMemo, useEffect, useCallback, Fragment } from 'react';
+import LoadError from '../LoadError';
 import { Search, Ban, Shield, Trash2, Eye, ChevronDown, Download } from 'lucide-react';
 import type { PlatformUser } from '../types';
 import { fetchAdminUsers, deleteAdminUser, setUserBanned, fetchUserSessions, type UserSession } from '../api';
@@ -24,19 +25,25 @@ export default function UsersPage() {
   const PER_PAGE = 8;
   const [viewing, setViewing] = useState<{ id: string; sessions: UserSession[] | null; error?: boolean } | null>(null);
 
-  useEffect(() => {
-    fetchAdminUsers().then(setUsers).catch(() => {}).finally(() => setLoading(false));
+  const [loadError, setLoadError] = useState('');
+  const load = useCallback(() => {
+    fetchAdminUsers().then(setUsers).catch(e => setLoadError(e.message)).finally(() => setLoading(false));
   }, []);
+  const retry = () => { setLoading(true); setLoadError(''); load(); };
+  useEffect(() => { load(); }, [load]);
 
   const filtered = useMemo(() => {
     let u = users;
-    if (search) u = u.filter(x => x.email.includes(search) || (x.name || '').toLowerCase().includes(search.toLowerCase()));
+    const q = search.trim().toLowerCase();
+    if (q) u = u.filter(x => x.email.toLowerCase().includes(q) || (x.name || '').toLowerCase().includes(q));
     if (filterRole !== 'all') u = u.filter(x => x.role === filterRole);
     return u;
   }, [users, search, filterRole]);
 
-  const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  // Deleting the last row of the last page must not leave an empty page behind.
+  if (page > totalPages) setPage(totalPages);
+  const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   const toggleSelect = (id: string) => {
     const next = new Set(selectedIds);
@@ -46,17 +53,23 @@ export default function UsersPage() {
 
   const deleteUser = async (id: string) => {
     if (!confirm('Permanently delete this user? This removes their account entirely and cannot be undone.')) return;
-    const ok = await deleteAdminUser(id);
-    if (ok) setUsers(prev => prev.filter(u => u.id !== id));
-    else alert('Failed to delete user.');
+    try {
+      await deleteAdminUser(id);
+      setUsers(prev => prev.filter(u => u.id !== id));
+    } catch (err) {
+      alert(`Failed to delete user: ${(err as Error).message}`);
+    }
   };
 
   const toggleBan = async (user: PlatformUser) => {
     const next = !user.is_banned;
     if (!confirm(`${next ? 'Ban' : 'Unban'} ${user.email}?${next ? ' They will be unable to log in.' : ''}`)) return;
-    const ok = await setUserBanned(user.id, next);
-    if (ok) setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_banned: next } : u));
-    else alert('Failed to update ban status.');
+    try {
+      await setUserBanned(user.id, next);
+      setUsers(prev => prev.map(u => u.id === user.id ? { ...u, is_banned: next } : u));
+    } catch (err) {
+      alert(`Failed to update ban status: ${(err as Error).message}`);
+    }
   };
 
   const viewUser = (id: string) => {
@@ -75,8 +88,10 @@ export default function UsersPage() {
     if (!confirm(warning)) return;
     const done = new Set<string>();
     for (const id of ids) {
-      const ok = action === 'delete' ? await deleteAdminUser(id) : await setUserBanned(id, true);
-      if (ok) done.add(id);
+      try {
+        await (action === 'delete' ? deleteAdminUser(id) : setUserBanned(id, true));
+        done.add(id);
+      } catch { /* counted below */ }
     }
     setUsers(prev => action === 'delete'
       ? prev.filter(u => !done.has(u.id))
@@ -106,12 +121,14 @@ export default function UsersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-white">Users Management</h1>
-          <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : `${filtered.length} users found`}</p>
+          <p className="text-slate-400 text-sm mt-1">{loading ? 'Loading…' : loadError ? 'Unavailable' : `${filtered.length} users found`}</p>
         </div>
         <button onClick={exportCsv} disabled={!filtered.length} className="flex items-center gap-2 disabled:opacity-50 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
           <Download size={16} /> Export CSV
         </button>
       </div>
+
+      {loadError && <LoadError message={loadError} onRetry={retry} />}
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
@@ -178,7 +195,7 @@ export default function UsersPage() {
               {loading && (
                 <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">Loading users…</td></tr>
               )}
-              {!loading && paged.length === 0 && (
+              {!loading && !loadError && paged.length === 0 && (
                 <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">No users found.</td></tr>
               )}
               {paged.map(user => (

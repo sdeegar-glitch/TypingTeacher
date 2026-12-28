@@ -250,6 +250,13 @@ router.post('/refresh', refreshLimiter, async (req, res) => {
     return res.status(401).json({ error: 'Session expired. Please log in again.' });
   }
 
+  // A ban has to end sessions that are already signed in, not only block login.
+  const { data: profile } = await supabase.from('users').select('is_banned').eq('id', data.session.user.id).maybeSingle();
+  if (profile?.is_banned) {
+    await supabase.auth.admin.signOut(data.session.access_token).catch(() => {});
+    return res.status(401).json({ error: 'This account has been banned.' });
+  }
+
   res.json({
     accessToken: data.session.access_token,
     refreshToken: data.session.refresh_token,
