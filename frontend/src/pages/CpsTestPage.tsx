@@ -67,10 +67,10 @@ export default function CpsTestPage() {
   const totalClicks = clicks.length;
 
   const getMessage = (c: number) => {
-    if (c >= 14) return { text: 'Jitter click god! 🔥', color: 'text-rose-500' };
+    if (c >= 14) return { text: 'Jitter click god! 🔥', color: 'text-rose-700 dark:text-rose-400' };
     if (c >= 10) return { text: 'Butterfly click master! ⚡', color: 'text-brand-primary' };
     if (c >= 7) return { text: 'Great speed! Keep going 🚀', color: 'text-brand-accent' };
-    if (c >= 5) return { text: 'Average speed. Practice more!', color: 'text-amber-500' };
+    if (c >= 5) return { text: 'Average speed. Practice more!', color: 'text-amber-800 dark:text-amber-400' };
     return { text: 'You can do better! Try again.', color: 'text-brand-muted' };
   };
 
@@ -147,7 +147,7 @@ export default function CpsTestPage() {
                   key={timeLeft}
                   initial={{ scale: 1.2, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  className={`text-6xl font-black font-mono tabular-nums ${timeLeft <= 3 ? 'text-rose-500' : 'text-brand-text'}`}
+                  className={`text-6xl font-black font-mono tabular-nums ${timeLeft <= 3 ? 'text-rose-700 dark:text-rose-400' : 'text-brand-text'}`}
                 >
                   {timeLeft}
                 </motion.div>
@@ -212,10 +212,10 @@ export default function CpsTestPage() {
           <h2 className="font-bold text-brand-text mb-4">CPS Rating Chart</h2>
           <div className="space-y-2 text-sm">
             {[
-              { range: '14+ CPS', label: 'Jitter Click / Butterfly', color: 'text-rose-500', bg: 'bg-rose-500/10' },
+              { range: '14+ CPS', label: 'Jitter Click / Butterfly', color: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-500/10' },
               { range: '10–13 CPS', label: 'Pro / Butterfly Click', color: 'text-brand-primary', bg: 'bg-brand-primary/10' },
               { range: '7–9 CPS', label: 'Advanced', color: 'text-brand-accent', bg: 'bg-brand-accent/10' },
-              { range: '5–6 CPS', label: 'Average', color: 'text-amber-500', bg: 'bg-amber-500/10' },
+              { range: '5–6 CPS', label: 'Average', color: 'text-amber-800 dark:text-amber-400', bg: 'bg-amber-500/10' },
               { range: '1–4 CPS', label: 'Beginner', color: 'text-brand-muted', bg: 'bg-brand-surface-2' },
             ].map(r => (
               <div key={r.range} className={`flex justify-between items-center px-3 py-2 rounded-lg ${r.bg}`}>

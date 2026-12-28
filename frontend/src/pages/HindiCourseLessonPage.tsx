@@ -241,7 +241,7 @@ export default function HindiCourseLessonPage() {
           </div>
           <div className="text-center hidden sm:block">
             <div className="text-[9px] text-brand-muted uppercase tracking-widest font-semibold">Acc</div>
-            <div className={`text-sm font-black font-mono tabular-nums ${accuracy >= 90 ? 'text-brand-accent' : 'text-rose-500'}`}>{accuracy}%</div>
+            <div className={`text-sm font-black font-mono tabular-nums ${accuracy >= 90 ? 'text-brand-accent' : 'text-rose-700 dark:text-rose-400'}`}>{accuracy}%</div>
           </div>
           {prevLesson && (
             <Link to={`${basePath}/lesson-${prevLesson.id}`} onClick={e => e.stopPropagation()}
@@ -389,7 +389,7 @@ export default function HindiCourseLessonPage() {
               <div className="grid grid-cols-3 gap-3 mb-6">
                 {[
                   { label: 'Net WPM', value: netWpm, style: { color: netWpm >= lesson.minWpm ? 'var(--brand-cta)' : 'var(--brand-muted)' } },
-                  { label: 'Accuracy', value: `${accuracy}%`, cls: accuracy >= 90 ? 'text-brand-accent' : 'text-rose-500' },
+                  { label: 'Accuracy', value: `${accuracy}%`, cls: accuracy >= 90 ? 'text-brand-accent' : 'text-rose-700 dark:text-rose-400' },
                   { label: 'Errors', value: mistakes.length, cls: 'text-brand-muted' },
                 ].map(s => (
                   <div key={s.label} className="bg-brand-surface-2 border border-brand-border p-3 rounded-xl">

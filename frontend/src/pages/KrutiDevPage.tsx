@@ -104,7 +104,7 @@ export default function KrutiDevPage() {
           {/* Stats strip */}
           <div className="grid grid-cols-3 gap-3 mb-6">
             {[
-              { label: 'Govt Exams Use It', value: '40+', color: 'text-orange-500' },
+              { label: 'Govt Exams Use It', value: '40+', color: 'text-orange-700 dark:text-orange-400' },
               { label: 'Target WPM', value: '25-35', color: 'text-brand-primary' },
               { label: 'Keys to Learn', value: '50+', color: 'text-brand-accent' },
             ].map(s => (

@@ -113,8 +113,8 @@ export default function HindiCourseSelectPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Level', value: level.current.name, icon: TrendingUp, color: 'text-brand-cta' },
-            { label: 'Total XP', value: xp, icon: Zap, color: 'text-amber-500' },
-            { label: 'Streak', value: `${progress?.currentStreak || 0} days`, icon: Flame, color: 'text-orange-500' },
+            { label: 'Total XP', value: xp, icon: Zap, color: 'text-amber-800 dark:text-amber-400' },
+            { label: 'Streak', value: `${progress?.currentStreak || 0} days`, icon: Flame, color: 'text-orange-700 dark:text-orange-400' },
             { label: 'Badges', value: `${badges.length}/${course.BADGES.length}`, icon: Award, color: 'text-brand-accent' },
           ].map(s => (
             <div key={s.label} className="bg-brand-surface border border-brand-border rounded-xl p-3 text-center">

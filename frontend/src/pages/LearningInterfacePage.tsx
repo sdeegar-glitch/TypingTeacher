@@ -241,7 +241,7 @@ const LearningInterfacePage = () => {
           </div>
           <div className="text-center">
             <span className="text-[8px] sm:text-[9px] text-brand-muted uppercase tracking-widest block">Acc</span>
-            <span className={`text-sm sm:text-lg font-black tabular-nums ${accuracy >= 90 ? 'text-emerald-600' : 'text-rose-500'}`}>{accuracy}%</span>
+            <span className={`text-sm sm:text-lg font-black tabular-nums ${accuracy >= 90 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>{accuracy}%</span>
           </div>
           {prevLesson && (
             <Link to={`/learn/${prevLesson.id}`}
@@ -324,7 +324,7 @@ const LearningInterfacePage = () => {
                     key={index}
                     id={status === 'current' ? 'current-char' : undefined}
                     className={`relative transition-colors duration-75 inline
-                      ${status === 'correct' ? 'text-emerald-600' : ''}
+                      ${status === 'correct' ? 'text-emerald-700 dark:text-emerald-400' : ''}
                       ${status === 'error' ? 'text-white bg-red-500 rounded' : ''}
                       ${/* The amber chip is a fixed light surface in BOTH themes, so the text on
                             it stays explicitly dark rather than following --brand-text (which goes
@@ -428,8 +428,8 @@ const LearningInterfacePage = () => {
                     <span className="text-xl sm:text-2xl font-bold font-mono text-brand-primary">{netWpm} WPM</span>
                   </div>
                   <div className="bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-lg">
-                    <span className="text-[9px] font-bold text-emerald-600 uppercase tracking-widest block mb-1 font-mono">Acc</span>
-                    <span className="text-xl sm:text-2xl font-bold font-mono text-emerald-600">{accuracy}%</span>
+                    <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest block mb-1 font-mono">Acc</span>
+                    <span className="text-xl sm:text-2xl font-bold font-mono text-emerald-700 dark:text-emerald-400">{accuracy}%</span>
                   </div>
                 </div>
                 <div className="flex gap-3">
@@ -448,7 +448,7 @@ const LearningInterfacePage = () => {
               <>
                 <div className="text-4xl sm:text-5xl mb-3">💪</div>
                 <h2 className="text-2xl sm:text-3xl font-serif font-bold text-brand-text mb-1">Keep Going!</h2>
-                <p className="text-brand-muted mb-4 text-sm">Need <span className="text-rose-500 font-bold font-mono">{currentLesson.minWpm} WPM</span> to pass.</p>
+                <p className="text-brand-muted mb-4 text-sm">Need <span className="text-rose-700 dark:text-rose-400 font-bold font-mono">{currentLesson.minWpm} WPM</span> to pass.</p>
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
                   <div className="bg-brand-surface-2 border border-brand-border p-3 rounded-lg">
                     <span className="text-[9px] font-bold text-brand-muted uppercase tracking-widest block mb-1 font-mono">Gross</span>

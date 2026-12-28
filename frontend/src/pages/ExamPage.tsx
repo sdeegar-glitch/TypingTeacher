@@ -102,7 +102,7 @@ const EXAM_CONFIG: Record<string, {
   'cpct-hindi': {
     title: 'CPCT Hindi', fullName: 'MP CPCT — Hindi Typing (INSCRIPT / Remington)', badge: 'Hindi',
     duration: 900, wpmTarget: 30, accuracyTarget: 80, profile: 'cpct', passageKey: 'hindi-typing',
-    language: 'Hindi', color: 'text-rose-500', bg: 'bg-rose-500/10', border: 'border-rose-500/20', dotBg: 'bg-rose-500', icon: 'क',
+    language: 'Hindi', color: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-500/10', border: 'border-rose-500/20', dotBg: 'bg-rose-500', icon: 'क',
     rules: ['Duration: 15 minutes', 'Target: 30+ WPM', 'Wrong words are not counted', 'Unicode Hindi (INSCRIPT)'],
   },
   'up-police': {
@@ -213,7 +213,7 @@ export default function ExamPage() {
               transition={{ duration: 0.35 }}>
               {countdown > 0
                 ? <div className="text-[12rem] font-black text-brand-text leading-none">{countdown}</div>
-                : <div className="text-7xl font-black text-emerald-500">GO!</div>}
+                : <div className="text-7xl font-black text-emerald-700 dark:text-emerald-400">GO!</div>}
             </motion.div>
           </AnimatePresence>
           <p className="text-brand-muted text-lg mt-4">Get ready…</p>
@@ -233,7 +233,7 @@ export default function ExamPage() {
               className={`w-12 h-12 rounded-2xl mx-auto mb-3 flex items-center justify-center text-2xl ${passed ? 'bg-emerald-500/15 border border-emerald-500/30' : 'bg-rose-500/15 border border-rose-500/30'}`}>
               {passed ? '🏆' : '💪'}
             </motion.div>
-            <h1 className={`text-2xl sm:text-[28px] font-extrabold mb-1.5 ${passed ? 'text-emerald-600' : 'text-brand-text'}`}>{passed ? 'Test Passed!' : 'Keep Pushing!'}</h1>
+            <h1 className={`text-2xl sm:text-[28px] font-extrabold mb-1.5 ${passed ? 'text-emerald-700 dark:text-emerald-400' : 'text-brand-text'}`}>{passed ? 'Test Passed!' : 'Keep Pushing!'}</h1>
             <p className="text-brand-text-muted text-sm">
               {passed ? `You met the ${exam.title} requirements. You're exam-ready!` : `Need ${exam.wpmTarget} WPM & ${exam.accuracyTarget}% accuracy. You're getting closer!`}
             </p>
@@ -247,10 +247,10 @@ export default function ExamPage() {
               { label: 'Errors', value: result?.errors ?? 0, suffix: '', pass: (result?.errors ?? 0) <= 5, big: false, targetLabel: '' },
             ].map(s => (
               <div key={s.label} className={`rounded-xl p-3 border text-center ${s.pass ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-rose-500/5 border-rose-500/20'}`}>
-                <div className={`font-black font-mono ${s.big ? 'text-2xl' : 'text-lg'} ${s.pass ? 'text-emerald-600' : 'text-rose-500'}`}>{s.value}{s.suffix}</div>
+                <div className={`font-black font-mono ${s.big ? 'text-2xl' : 'text-lg'} ${s.pass ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>{s.value}{s.suffix}</div>
                 <div className="text-xs text-brand-muted uppercase tracking-wider mt-0.5">{s.label}</div>
                 {s.targetLabel && (
-                  <div className={`text-xs mt-1 font-semibold flex items-center justify-center gap-1 ${s.pass ? 'text-emerald-600' : 'text-rose-500'}`}>
+                  <div className={`text-xs mt-1 font-semibold flex items-center justify-center gap-1 ${s.pass ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                     {s.pass ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}{s.pass ? 'Passed' : s.targetLabel}
                   </div>
                 )}
@@ -273,7 +273,7 @@ export default function ExamPage() {
               style={{ background: 'linear-gradient(135deg,#304C53,#2A9DAE)' }}>
               <RotateCcw className="w-4 h-4" /> Try Again
             </button>
-            <CertificateButton wpm={wpm} accuracy={accuracy} seconds={result?.elapsedSec || exam.duration} className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm bg-amber-500/10 border border-amber-500/20 text-amber-600 hover:bg-amber-500/20 transition-all" />
+            <CertificateButton wpm={wpm} accuracy={accuracy} seconds={result?.elapsedSec || exam.duration} className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-400 hover:bg-amber-500/20 transition-all" />
             <button onClick={restart} className="px-4 py-3 rounded-xl font-bold bg-brand-surface border border-brand-border text-brand-muted hover:text-brand-text hover:border-brand-primary/40 transition-all">
               <Award className="w-4 h-4" />
             </button>
@@ -309,7 +309,7 @@ export default function ExamPage() {
             {[
               { label: 'Duration', value: `${exam.duration / 60} min`, icon: Clock, color: 'text-brand-text' },
               { label: 'Target WPM', value: `${exam.wpmTarget}+`, icon: Zap, color: exam.color },
-              { label: 'Min Accuracy', value: `${exam.accuracyTarget}%`, icon: Target, color: 'text-amber-600' },
+              { label: 'Min Accuracy', value: `${exam.accuracyTarget}%`, icon: Target, color: 'text-amber-800 dark:text-amber-400' },
             ].map(s => (
               <div key={s.label} className="bg-brand-surface border border-brand-border rounded-xl p-3 text-center">
                 <s.icon className={`w-4 h-4 mx-auto mb-1.5 ${s.color}`} />
@@ -369,7 +369,7 @@ function ScoreAudit({ result, kdphTarget, kdph }: { result: ExamResult; kdphTarg
       <div className="grid grid-cols-3 gap-2 text-center mb-3">
         <div><div className="text-lg font-black font-mono text-brand-text">{score.correctWords}/{score.typedWords}</div><div className="text-[10px] text-brand-muted uppercase tracking-wider">Correct words</div></div>
         <div><div className="text-lg font-black font-mono text-brand-text">{score.fullMistakes} + {score.halfMistakes}×½</div><div className="text-[10px] text-brand-muted uppercase tracking-wider">Full + half</div></div>
-        <div><div className={`text-lg font-black font-mono ${kdphTarget ? (kdph >= kdphTarget ? 'text-emerald-600' : 'text-rose-500') : 'text-brand-text'}`}>{kdph}</div><div className="text-[10px] text-brand-muted uppercase tracking-wider">KDPH{kdphTarget ? ` (need ${kdphTarget})` : ''}</div></div>
+        <div><div className={`text-lg font-black font-mono ${kdphTarget ? (kdph >= kdphTarget ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400') : 'text-brand-text'}`}>{kdph}</div><div className="text-[10px] text-brand-muted uppercase tracking-wider">KDPH{kdphTarget ? ` (need ${kdphTarget})` : ''}</div></div>
       </div>
       <div className="text-xs text-brand-text-muted mb-2">Errors left in text: <b className="text-brand-text">{uncorrected}</b> characters · Corrections made: <b className="text-brand-text">{corrected}</b> keys</div>
       <button onClick={() => setOpen(o => !o)} className="text-xs font-semibold text-brand-primary hover:underline">
@@ -377,10 +377,10 @@ function ScoreAudit({ result, kdphTarget, kdph }: { result: ExamResult; kdphTarg
       </button>
       {open && (
         <ul className="mt-2 max-h-48 overflow-y-auto space-y-1 text-xs">
-          {score.mistakes.length === 0 && <li className="text-emerald-600">No mistakes — clean run.</li>}
+          {score.mistakes.length === 0 && <li className="text-emerald-700 dark:text-emerald-400">No mistakes — clean run.</li>}
           {score.mistakes.map((m, i) => (
             <li key={i} className="flex flex-wrap gap-x-2 text-brand-text-muted">
-              <span className={m.kind === 'full' ? 'text-rose-500 font-bold' : 'text-amber-600 font-bold'}>{m.kind === 'full' ? 'Full' : 'Half'}</span>
+              <span className={m.kind === 'full' ? 'text-rose-700 dark:text-rose-400 font-bold' : 'text-amber-800 dark:text-amber-400 font-bold'}>{m.kind === 'full' ? 'Full' : 'Half'}</span>
               <span>{REASON_LABEL[m.reason] ?? m.reason}</span>
               {m.expected && <span>expected <b className="text-brand-text">{m.expected}</b></span>}
               {m.typed && <span>typed <b className="text-brand-text">{m.typed}</b></span>}

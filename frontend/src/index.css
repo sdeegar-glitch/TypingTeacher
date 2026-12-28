@@ -47,9 +47,9 @@
     /* ── Light Mode ── */
     --brand-primary:    #304C53;
     --brand-secondary:  #5A2F25;
-    --brand-accent:     #2A9DAE;
+    --brand-accent:     #1D6F7C;
     /* Darker than the #BC6C50 terracotta: that is only 3.89:1 on white. */
-    --brand-cta:        #9F563D;
+    --brand-cta:        #9A533B;
     --brand-sand:       #DDAD9C;
 
     --brand-bg:         #F6F3EE;

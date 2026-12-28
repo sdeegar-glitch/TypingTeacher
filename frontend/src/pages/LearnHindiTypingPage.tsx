@@ -82,8 +82,8 @@ export default function LearnHindiTypingPage() {
             {[
               { label: 'Lessons', value: '200', icon: Trophy, color: 'text-brand-cta' },
               { label: 'Stages', value: '12', icon: Target, color: 'text-brand-accent' },
-              { label: 'Target WPM', value: '35+', icon: Zap, color: 'text-amber-500' },
-              { label: 'Cost', value: 'Free', icon: Star, color: 'text-emerald-500' },
+              { label: 'Target WPM', value: '35+', icon: Zap, color: 'text-amber-800 dark:text-amber-400' },
+              { label: 'Cost', value: 'Free', icon: Star, color: 'text-emerald-700 dark:text-emerald-400' },
             ].map(s => (
               <div key={s.label} className="bg-brand-surface border border-brand-border rounded-xl px-3 py-2 flex items-center justify-center gap-2">
                 <s.icon className={`w-4 h-4 shrink-0 ${s.color}`} />

@@ -199,7 +199,7 @@ export default function DashboardPage() {
                 🎁 Claim Daily Reward
               </button>
             ) : (
-              <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-500 px-4 py-2 rounded-md text-sm font-semibold">
+              <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-400 px-4 py-2 rounded-md text-sm font-semibold">
                 🔥 {streak} Day Streak
               </div>
             )}
@@ -228,7 +228,7 @@ export default function DashboardPage() {
                 { label: 'Tests', value: stats.total, icon: Target, color: 'text-brand-text' },
                 { label: 'Best WPM', value: stats.bestWpm, icon: Zap, color: 'text-brand-primary' },
                 { label: 'Avg Acc', value: `${stats.avgAcc}%`, icon: Award, color: 'text-brand-accent' },
-                { label: 'Streak', value: `${stats.streak}d`, icon: Flame, color: 'text-orange-500' },
+                { label: 'Streak', value: `${stats.streak}d`, icon: Flame, color: 'text-orange-700 dark:text-orange-400' },
               ].map(s => (
                 <div key={s.label}>
                   <div className={`text-xl font-bold font-mono ${s.color}`}>{s.value}</div>
@@ -326,7 +326,7 @@ export default function DashboardPage() {
                         <span className="text-xl">{ach.icon}</span>
                         <div>
                           <div className="text-xs font-bold text-amber-700 dark:text-amber-400">{ach.name}</div>
-                          <div className="text-[10px] text-amber-600 dark:text-amber-500 font-mono">+{ach.xp} XP</div>
+                          <div className="text-[10px] text-amber-800 dark:text-amber-400 font-mono">+{ach.xp} XP</div>
                         </div>
                       </motion.div>
                     );
@@ -408,7 +408,7 @@ export default function DashboardPage() {
                   <div className="flex-1 min-w-0">
                     <div className={`font-bold text-sm ${unlocked ? 'text-amber-700 dark:text-amber-400' : 'text-brand-muted'}`}>{ach.name}</div>
                     <div className="text-xs text-brand-muted mt-0.5">{ach.desc}</div>
-                    <div className={`text-[10px] font-bold mt-1 ${unlocked ? 'text-amber-600 dark:text-amber-500' : 'text-brand-muted'}`}>+{ach.xp} XP</div>
+                    <div className={`text-[10px] font-bold mt-1 ${unlocked ? 'text-amber-800 dark:text-amber-400' : 'text-brand-muted'}`}>+{ach.xp} XP</div>
                   </div>
                   {unlocked && <span className="text-brand-accent shrink-0"><Award className="w-5 h-5" /></span>}
                 </motion.div>

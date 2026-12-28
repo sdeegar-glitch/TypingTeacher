@@ -95,10 +95,10 @@ LIMIT 10;`,
 ];
 
 const LANG_COLORS: Record<string, string> = {
-  JavaScript: 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20',
+  JavaScript: 'text-yellow-800 dark:text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
   Python: 'text-blue-500 bg-blue-500/10 border-blue-500/20',
   TypeScript: 'text-sky-500 bg-sky-500/10 border-sky-500/20',
-  SQL: 'text-orange-500 bg-orange-500/10 border-orange-500/20',
+  SQL: 'text-orange-700 dark:text-orange-400 bg-orange-500/10 border-orange-500/20',
   'React JSX': 'text-cyan-500 bg-cyan-500/10 border-cyan-500/20',
   CSS: 'text-pink-500 bg-pink-500/10 border-pink-500/20',
 };
@@ -215,7 +215,7 @@ export default function CodingTypingPage() {
         <div className="grid grid-cols-3 gap-4 mb-5">
           {[
             { label: 'WPM', value: wpm, color: 'text-brand-primary' },
-            { label: 'Accuracy', value: `${accuracy}%`, color: accuracy >= 95 ? 'text-brand-accent' : 'text-rose-500' },
+            { label: 'Accuracy', value: `${accuracy}%`, color: accuracy >= 95 ? 'text-brand-accent' : 'text-rose-700 dark:text-rose-400' },
             { label: 'Progress', value: `${progress}%`, color: 'text-brand-secondary' },
           ].map(s => (
             <div key={s.label} className="bg-brand-surface border border-brand-border rounded-xl p-3 text-center">

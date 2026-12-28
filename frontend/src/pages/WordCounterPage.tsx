@@ -55,9 +55,9 @@ export default function WordCounterPage() {
     { label: 'Words', value: stats.words, icon: Type, color: 'text-brand-primary', bg: 'bg-brand-primary/10 border-brand-primary/20' },
     { label: 'Characters', value: stats.chars, icon: Hash, color: 'text-brand-accent', bg: 'bg-brand-accent/10 border-brand-accent/20' },
     { label: 'No Spaces', value: stats.charsNoSpaces, icon: Hash, color: 'text-brand-text', bg: 'bg-brand-surface-2 border-brand-border' },
-    { label: 'Sentences', value: stats.sentences, icon: AlignLeft, color: 'text-rose-500', bg: 'bg-rose-500/10 border-rose-500/20' },
+    { label: 'Sentences', value: stats.sentences, icon: AlignLeft, color: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-500/10 border-rose-500/20' },
     { label: 'Paragraphs', value: stats.paragraphs, icon: FileText, color: 'text-brand-secondary', bg: 'bg-brand-secondary/10 border-brand-secondary/20' },
-    { label: 'Reading Time', value: stats.readingTime, icon: Clock, color: 'text-amber-500', bg: 'bg-amber-500/10 border-amber-500/20' },
+    { label: 'Reading Time', value: stats.readingTime, icon: Clock, color: 'text-amber-800 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20' },
   ];
 
   return (

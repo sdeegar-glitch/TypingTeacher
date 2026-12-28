@@ -46,7 +46,7 @@ const EXAMS = [
     full: 'RRB NTPC — Skill Test (Typing)',
     wpm: 30, accuracy: 80, duration: '15 min', language: 'English',
     href: '/tests/',
-    color: 'text-rose-500', bg: 'bg-rose-500/10', border: 'border-rose-500/20',
+    color: 'text-rose-700 dark:text-rose-400', bg: 'bg-rose-500/10', border: 'border-rose-500/20',
   },
 ];
 
@@ -106,7 +106,7 @@ export default function CompetitiveExamTypingPage() {
             {[
               { label: 'Exams Covered', value: '10+', color: 'text-brand-primary' },
               { label: 'Min WPM Required', value: '25–35', color: 'text-brand-accent' },
-              { label: 'Practice Tests', value: 'Free', color: 'text-amber-500' },
+              { label: 'Practice Tests', value: 'Free', color: 'text-amber-800 dark:text-amber-400' },
             ].map(s => (
               <div key={s.label} className="bg-brand-surface border border-brand-border rounded-lg px-3 py-2 flex items-center justify-center gap-2">
                 <span className={`text-base font-extrabold font-mono leading-none ${s.color}`}>{s.value}</span>

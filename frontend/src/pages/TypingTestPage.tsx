@@ -804,7 +804,7 @@ export default function TypingTestPage() {
             { label: 'Time Left', value: formattedTime, icon: Clock, cls: stats.timeLeft <= 10 && stats.isActive ? 'bg-rose-500/15 border-rose-500/40 text-rose-500 animate-pulse' : 'bg-brand-surface border-brand-border text-brand-text' },
           ].map(s => (
             <div key={s.label} className={`rounded-lg px-1.5 py-1.5 sm:py-2 text-center border ${s.cls}`}>
-              <div className="text-[8px] sm:text-[9px] font-bold uppercase tracking-widest opacity-80 flex items-center justify-center gap-0.5">
+              <div className="text-[8px] sm:text-[9px] font-bold uppercase tracking-widest flex items-center justify-center gap-0.5">
                 <s.icon className="w-2.5 h-2.5" /> {s.label}
               </div>
               <div className="text-sm sm:text-lg font-black font-mono tabular-nums leading-none mt-0.5">{s.value}</div>
