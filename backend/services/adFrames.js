@@ -2,7 +2,6 @@
 // website's: the ad code needs cookies to run, and on this origin it can have
 // them without being able to read the website's sign-in tokens or touch its page.
 const HOST = 'https://bauval.org';
-const NATIVE_KEY = '893bfccfd3ec7a8bea8b78e3f9553971';
 
 const page = (body) =>
   `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">` +
@@ -16,12 +15,6 @@ const banner = (key, width, height) => page(
 const UNITS = new Map([
   ['banner', banner('a792117208f4576ad073b6312dc3b212', 320, 50)],
   ['rail', banner('fcde44d51218cd5aefb6069faa561772', 160, 600)],
-  // The native unit's height is not fixed, so it tells the website how tall it is.
-  ['native', page(
-    `<script async data-cfasync="false" src="${HOST}/21/${NATIVE_KEY}"></script>` +
-    `<div id="container-${NATIVE_KEY}"></div>` +
-    `<script>new ResizeObserver(function(){parent.postMessage({adHeight:document.body.scrollHeight},'*')}).observe(document.body)</script>`,
-  )],
 ]);
 
 // Replaces the API's default security headers, which forbid framing and hide

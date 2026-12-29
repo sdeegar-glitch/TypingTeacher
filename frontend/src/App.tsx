@@ -4,7 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useL
 import { Menu, X, Moon, Sun, MessageCircle, Send, ChevronDown } from 'lucide-react';
 import { fetchMe } from './lib/user';
 import Footer from './components/Footer';
-import { TopBannerAd, SideRailAd, NativeAd } from './components/AdUnits';
+import { TopBannerAd, SideRailAd } from './components/AdUnits';
 import { useTheme } from './store/useThemeStore';
 import { trackVisit } from './lib/api';
 import { initAnalytics, trackPageview, trackEvent } from './lib/analytics';
@@ -577,7 +577,6 @@ const AppContent = () => {
         </Routes>
         </Suspense>
       </main>
-      {showAds && <NativeAd />}
       {!isEmbed && <Footer />}
     </div>
   );
