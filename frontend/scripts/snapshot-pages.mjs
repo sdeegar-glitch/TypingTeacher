@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, existsSync, statSync, readdirSync } from '
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { fixStaticLinks } from './staticLinks.mjs';
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const API_HOST = 'api.fasttypinglab.com';
@@ -16,7 +17,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 // Every prerendered route. The leaderboard is live data only — a snapshot could
 // bake in a loading or error message, so it keeps its plain version.
-const SKIP = new Set(['/leaderboard']);
+// The sign-in forms have no page content to capture, so they stay plain too.
+const SKIP = new Set(['/leaderboard', '/login', '/signup']);
 const paths = readdirSync(DIST, { recursive: true })
   .map((f) => String(f).replace(/\\/g, '/'))
   .filter((f) => f === 'index.html' || f.endsWith('/index.html'))
@@ -64,6 +66,8 @@ await context.route('**/*', async (route) => {
 
 let done = 0;
 const failed = [];
+const pages = new Set(files.keys());
+const unlinked = new Set();
 for (const [path, file] of files) {
   const page = await context.newPage();
   try {
@@ -74,7 +78,7 @@ for (const [path, file] of files) {
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(400);
     const source = originals.get(file);
-    const html = await page.evaluate((inHead) => {
+    const rendered = await page.evaluate((inHead) => {
       // <Seo> renders its JSON-LD inside #root; drop what <head> already has.
       for (const el of document.querySelectorAll('#root script[type="application/ld+json"]')) {
         if ([JSON.parse(el.textContent)].flat().every((b) => inHead.includes(b['@type']))) el.remove();
@@ -91,6 +95,8 @@ for (const [path, file] of files) {
       }
       return document.getElementById('root').innerHTML;
     }, headTypes(source));
+    const { html, dropped } = fixStaticLinks(rendered, pages);
+    dropped.forEach((href) => unlinked.add(href));
     const start = source.indexOf('<div id="root">');
     const end = source.lastIndexOf('</body>');
     if (start === -1 || end === -1) throw new Error('no #root in file');
@@ -106,5 +112,6 @@ await browser.close();
 server.close();
 
 console.log(`✓ snapshotted ${done}/${files.size} pages`);
+if (unlinked.size) console.log(`links with no static page (href removed): ${[...unlinked].join(' ')}`);
 if (failed.length) console.warn(`not snapshotted (kept the plain version):\n  ${failed.join('\n  ')}`);
 if (done < files.size * 0.9) process.exit(1);

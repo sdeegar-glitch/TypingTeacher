@@ -121,7 +121,7 @@ export default function EmbedWidgetPage() {
               <button onClick={reset} className="text-xs font-bold text-white px-4 py-2 rounded-lg" style={{ background: 'linear-gradient(135deg,#304C53,#2A9DAE)' }}>
                 Try Again
               </button>
-              <a href={`${SITE}/tests`} target="_blank" rel="noopener noreferrer"
+              <a href={`${SITE}/tests/`} target="_blank" rel="noopener noreferrer"
                 className="text-xs font-bold px-4 py-2 rounded-lg border border-brand-border hover:bg-brand-surface-2 transition-colors">
                 Full Test →
               </a>
@@ -150,7 +150,7 @@ export default function EmbedWidgetPage() {
           </button>
           <p className="text-[11px] text-brand-muted mt-3">
             Free to use. Please keep the "Powered by FastTypingLab" link. Want the full experience?{' '}
-            <a href={`${SITE}/tests`} className="text-brand-primary hover:underline">Take the full typing test →</a>
+            <a href={`${SITE}/tests/`} className="text-brand-primary hover:underline">Take the full typing test →</a>
           </p>
         </div>
       )}

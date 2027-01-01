@@ -210,6 +210,20 @@ const ROUTES = [
   { path: '/exam/hindi-typing', title: 'Hindi Typing Exam Practice — UP Police & CPCT | FastTypingLab', description: 'Free Hindi typing exam practice for UP Police, CPCT and court typing tests, with real WPM and accuracy.' },
   { path: '/exam/court-typing', title: 'Court Clerk & Steno Typing Test Practice | FastTypingLab', description: 'Free court clerk and stenographer typing test practice in Hindi and English exam formats.' },
 
+  // App screens that other pages link to. Without a file GitHub Pages answers
+  // 404; they are noindex and stay out of the site directory.
+  ...[
+    ['/login', 'Log In', 'Log in to FastTypingLab to save your typing results and track progress.'],
+    ['/signup', 'Sign Up', 'Create a free FastTypingLab account to save your typing results.'],
+    ['/certificate', 'Your Typing Certificate', 'Generate and verify your FastTypingLab typing certificate.'],
+    ['/exam/cpct-hindi', 'CPCT Hindi Practice Mode', 'Timed CPCT Hindi typing practice with live WPM and accuracy.'],
+    ['/exam/up-police', 'UP Police Practice Mode', 'Timed UP Police typing practice with live WPM and accuracy.'],
+    ['/learn/1', 'Touch Typing Lesson 1', 'The first lesson of the free touch typing course.'],
+    ['/hindi-lessons/1', 'Hindi Typing Lesson 1', 'The first lesson of the free Hindi typing course.'],
+    ['/learn-hindi-typing/unicode/lesson-1', 'Hindi Unicode Lesson 1', 'The first lesson of the free Hindi Unicode typing course.'],
+    ['/learn-hindi-typing/kruti-dev/lesson-1', 'Kruti Dev Lesson 1', 'The first lesson of the free Kruti Dev typing course.'],
+  ].map(([path, h1, description]) => ({ path, h1, title: `${h1} | FastTypingLab`, description, unlisted: true })),
+
   ...blogRoutes,
 ];
 
@@ -275,7 +289,7 @@ function classify(path) {
 function siteMapSections() {
   const groups = new Map();
   for (const rt of ROUTES) {
-    if (rt.path === '/all-pages') continue;
+    if (rt.path === '/all-pages' || rt.unlisted) continue;
     const cat = classify(rt.path);
     if (!groups.has(cat)) groups.set(cat, []);
     groups.get(cat).push({ href: rt.path === '/' ? '/' : `${rt.path}/`, label: String(rt.title).split('|')[0].trim() });
@@ -314,7 +328,7 @@ function injectBody(html, r) {
 // Screens that are mostly an interactive canvas/runner have too little text to
 // be worth indexing (Google "thin content" / publisher-content policies). They
 // stay usable and linked, but are kept out of search and the sitemap.
-const NOINDEX = /^\/(games\/|exam\/|race$|leaderboard$|hindi-typing-jungle$)/;
+const NOINDEX = /^\/(games\/|exam\/|race$|leaderboard$|hindi-typing-jungle$|login$|signup$|certificate$|learn\/\d+$|hindi-lessons\/\d+$|learn-hindi-typing\/[^/]+\/lesson-\d+$)/;
 
 let written = 0;
 for (const r of ROUTES) {
